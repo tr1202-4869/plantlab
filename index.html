@@ -117,7 +117,7 @@ ol.steps li{margin-bottom:4px}
 <h1>Plant Labへようこそ</h1>
 <div class="card">
   <p class="muted">使う人をえらんでください。</p>
-  <button class="primary" id="roleStudent">🌱 児童として使う</button>
+  <button class="primary" id="roleStudent">🌱 <span class="jd">児童</span>として使う</button>
   <button class="primary navy" id="roleTeacher">🧑‍🏫 先生として入る</button>
   <p class="muted" style="margin-top:12px">あとから「クラス比較」の画面のいちばん下で切り替えられます。</p>
 </div>
@@ -139,8 +139,8 @@ ol.steps li{margin-bottom:4px}
   <button class="primary" id="tEnterGo">入る</button>
   <button class="linkbtn" id="tForgot">パスコードを忘れたとき</button>
 </div>
-<div class="notice">このパスコードは、児童がうっかり先生用の画面を開かないためのかぎです。データはこの端末の中だけにあり、サーバーでの本当のログインではありません。先生用の画面は先生の端末で使ってください。</div>
-<button class="primary ghost" id="tLoginBack">児童の画面にもどる</button>
+<div class="notice">このパスコードは、<span class="jd">児童</span>がうっかり先生用の画面を開かないためのかぎです。データはこの端末の中だけにあり、サーバーでの本当のログインではありません。先生用の画面は先生の端末で使ってください。</div>
+<button class="primary ghost" id="tLoginBack"><span class="jd">児童</span>の画面にもどる</button>
 </section>
 
 <!-- ========== 児童：ホーム ========== -->
@@ -180,6 +180,14 @@ ol.steps li{margin-bottom:4px}
   <label>草丈（cm）</label><input id="height" type="number" min="0" step="0.1" inputmode="decimal" placeholder="例：12.5">
   <label>葉の枚数</label><input id="leaves" type="number" min="0" step="1" inputmode="numeric" placeholder="例：6">
   <label>茎の太さ（mm）</label><input id="stem" type="number" min="0" step="0.1" inputmode="decimal" placeholder="例：2.5">
+  <div id="extraFields" class="hidden">
+    <div class="grid2">
+      <div id="x_fruits"><label>実の数（個）</label><input id="fruits" type="number" min="0" step="1" inputmode="numeric" placeholder="例：8"></div>
+      <div id="x_brix"><label>糖度（%）</label><input id="brix" type="number" min="0" max="40" step="0.1" inputmode="decimal" placeholder="例：7.5"></div>
+    </div>
+    <div id="x_flowers"><label>花の数（さいている花）</label><input id="flowers" type="number" min="0" step="1" inputmode="numeric" placeholder="例：5"></div>
+    <p class="muted" id="extraNote" style="margin-top:4px"></p>
+  </div>
   <label>植物の様子</label>
   <select id="condition">
     <option>元気</option>
@@ -206,18 +214,21 @@ ol.steps li{margin-bottom:4px}
 <div class="card">
   <label>植物</label><select id="analysisPlant"></select>
   <div class="seg" role="tablist">
-    <button id="metricHeight" class="active" type="button">草丈（cm）</button>
-    <button id="metricLeaves" type="button">葉の枚数（枚）</button>
+    <button id="metricHeight" data-an-metric="height" class="active" type="button">草丈（cm）</button>
+    <button id="metricLeaves" data-an-metric="leaves" type="button">葉の枚数（枚）</button>
+    <button id="metricFruits" data-an-metric="fruits" class="hidden" type="button">実の数（個）</button>
+    <button id="metricBrix" data-an-metric="brix" class="hidden" type="button">糖度（%）</button>
+    <button id="metricFlowers" data-an-metric="flowers" class="hidden" type="button">花の数（個）</button>
   </div>
-  <div class="checks">
+  <div class="checks" id="anChecks">
     <label><input type="checkbox" id="showTheory" checked>理論値を表示</label>
     <label><input type="checkbox" id="showBand" checked>標準範囲（±15%）</label>
     <label><input type="checkbox" id="showForecast" checked>14日先まで予測</label>
   </div>
   <div class="legend">
     <span><i class="dot" style="background:var(--own)"></i>実測値（自分）</span>
-    <span><i class="dash"></i>理論値（点線）</span>
-    <span><i class="band"></i>標準範囲 (±15%)</span>
+    <span id="anLegTheory"><i class="dash"></i>理論値（点線）</span>
+    <span id="anLegBand"><i class="band"></i>標準範囲 (±15%)</span>
   </div>
   <canvas id="chart" width="680" height="300"></canvas>
   <div class="statrow3" style="margin-top:10px">
@@ -274,6 +285,9 @@ ol.steps li{margin-bottom:4px}
     <button type="button" data-cmp-metric="height">草丈（cm）</button>
     <button type="button" data-cmp-metric="leaves">葉の枚数（枚）</button>
     <button type="button" data-cmp-metric="stem">茎の太さ（mm）</button>
+    <button type="button" data-cmp-metric="fruits" class="hidden">実の数（個）</button>
+    <button type="button" data-cmp-metric="brix" class="hidden">糖度（%）</button>
+    <button type="button" data-cmp-metric="flowers" class="hidden">花の数（個）</button>
   </div>
   <div class="checks">
     <label><input type="checkbox" id="cmpOwn" checked>自分の記録</label>
@@ -412,12 +426,12 @@ ol.steps li{margin-bottom:4px}
     <div class="stat amber"><span class="muted">7日以上記録なし</span><b id="tsStale">0人</b></div>
     <div class="stat amber"><span class="muted">様子に注意</span><b id="tsCare">0人</b></div>
   </div>
-  <div id="tEmpty" class="info hidden" style="margin-top:12px">まだ児童の記録がありません。「データ」画面でスプレッドシートと連携するか、提出ファイルを読みこむか、確認用の架空データを入れてください。</div>
+  <div id="tEmpty" class="info hidden" style="margin-top:12px">まだ<span class="jd">児童</span>の記録がありません。「データ」画面でスプレッドシートと連携するか、提出ファイルを読みこむか、確認用の架空データを入れてください。</div>
   <div class="btnrow hidden" id="shPullRow"><button class="primary ghost" id="shPull">スプレッドシートから最新を読みこむ</button></div>
   <div id="shPullMsg" class="result"></div>
 </div>
 <div class="card hidden" id="tDetail"></div>
-<div class="card"><h2>児童ごとの記録</h2><p class="muted">タップすると、くわしい記録が見られます。</p><div id="tList"></div></div>
+<div class="card"><h2><span class="jd">児童</span>ごとの記録</h2><p class="muted">タップすると、くわしい記録が見られます。</p><div id="tList"></div></div>
 </section>
 
 <!-- ========== 先生：グラフ ========== -->
@@ -426,16 +440,19 @@ ol.steps li{margin-bottom:4px}
 <div class="card">
   <div class="grid2">
     <div><label>植物の種類</label><select id="tgGroup"></select></div>
-    <div><label>強調する児童</label><select id="tgStudent"></select></div>
+    <div><label>強調する<span class="jd">児童</span></label><select id="tgStudent"></select></div>
   </div>
   <div class="seg">
     <button type="button" data-t-metric="germ" class="active">発芽までの日数</button>
     <button type="button" data-t-metric="height">草丈（cm）</button>
     <button type="button" data-t-metric="leaves">葉の枚数（枚）</button>
     <button type="button" data-t-metric="stem">茎の太さ（mm）</button>
+    <button type="button" data-t-metric="fruits" class="hidden">実の数（個）</button>
+    <button type="button" data-t-metric="brix" class="hidden">糖度（%）</button>
+    <button type="button" data-t-metric="flowers" class="hidden">花の数（個）</button>
   </div>
   <div class="checks">
-    <label><input type="checkbox" id="tgOwn" checked>強調する児童</label>
+    <label><input type="checkbox" id="tgOwn" checked>強調する<span class="jd">児童</span></label>
     <label><input type="checkbox" id="tgMean" checked>クラス平均</label>
     <label><input type="checkbox" id="tgAll" checked>全員の線</label>
   </div>
@@ -459,36 +476,36 @@ ol.steps li{margin-bottom:4px}
 <h1>データ管理</h1>
 <div class="card">
   <h2>スプレッドシートと連携</h2>
-  <p class="muted">児童が記録を保存すると、先生のGoogleスプレッドシートに自動で届きます。児童はGoogleアカウントがなくても送れます。</p>
+  <p class="muted"><span class="jd">児童</span>が記録を保存すると、先生のGoogleスプレッドシートに自動で届きます。<span class="jd">児童</span>はGoogleアカウントがなくても送れます。</p>
   <details>
     <summary>はじめに一度だけ：準備のしかた</summary>
     <ol class="steps">
       <li>先生のGoogleアカウントで、新しいスプレッドシートを作ります（名前は「Plant Lab 受け取り」など）。</li>
       <li>メニューの「拡張機能」→「Apps Script」を開きます。</li>
       <li>はじめから入っているコードを全部消して、下の「受け取り用のコードをコピー」でコピーしたものをはりつけます。</li>
-      <li>コードの上の3行を書きかえます。クラス名、児童用の合言葉（4文字以上）、先生用の合言葉（8文字以上・児童用とは別のもの）です。書いたら保存（フロッピーのマーク）を押します。</li>
+      <li>コードの上の3行を書きかえます。クラス名、<span class="jd">児童</span>用の合言葉（4文字以上）、先生用の合言葉（8文字以上・<span class="jd">児童</span>用とは別のもの）です。書いたら保存（フロッピーのマーク）を押します。</li>
       <li>右上の「デプロイ」→「新しいデプロイ」→ 種類の歯車で「ウェブアプリ」を選びます。</li>
       <li>「次のユーザーとして実行」は<b>自分</b>、「アクセスできるユーザー」は<b>全員</b>にして「デプロイ」を押します。</li>
       <li>はじめてのときは「アクセスを承認」が出ます。自分のアカウントを選び、「詳細」→「（安全ではないページ）に移動」→「許可」と進みます。自分で作ったコードなので、この警告が出るのはふつうです。</li>
       <li>出てきた「ウェブアプリのURL」（…/exec で終わるもの）をコピーして、下の欄にはりつけます。合言葉も同じものを入れて「保存してつながるか確かめる」を押します。</li>
-      <li>つながったら「参加リンクをコピー」で児童にリンクをわたします。</li>
+      <li>つながったら「参加リンクをコピー」で<span class="jd">児童</span>にリンクをわたします。</li>
     </ol>
     <p class="muted">コードを書きかえたときは「デプロイ」→「デプロイを管理」→ 鉛筆のマーク →「バージョン：新バージョン」→「デプロイ」で更新します（URLは変わりません）。届いた記録は、スプレッドシートの「記録一覧」シートでも見られます。</p>
-    <p class="muted">児童の写真は、先生のGoogleドライブの「Plant Lab 写真（クラス名）」フォルダに入ります（共有はされません）。そのため、はじめてデプロイするときや、写真のないコードから新しくしたときは、Googleドライブを使ってよいかの「アクセスを承認」がもう一度出ます。先生のコメントは「コメント」シート、写真の一覧は「写真」シート、記録をもどすためのコードは「復元コード」シートに入ります。</p>
+    <p class="muted"><span class="jd">児童</span>の写真は、先生のGoogleドライブの「Plant Lab 写真（クラス名）」フォルダに入ります（共有はされません）。そのため、はじめてデプロイするときや、写真のないコードから新しくしたときは、Googleドライブを使ってよいかの「アクセスを承認」がもう一度出ます。先生のコメントは「コメント」シート、写真の一覧は「写真」シート、記録をもどすためのコードは「復元コード」シートに入ります。</p>
     <button class="primary ghost" id="gasCopy">受け取り用のコードをコピー</button>
     <textarea id="gasBox" class="code hidden" readonly></textarea>
     <div id="gasMsg" class="result"></div>
   </details>
   <label>ウェブアプリのURL</label><input id="shUrl" placeholder="https://script.google.com/macros/s/…/exec" autocomplete="off" inputmode="url">
   <div class="grid2">
-    <div><label>児童用の合言葉</label><input id="shClassKey" autocomplete="off"></div>
+    <div><label><span class="jd">児童</span>用の合言葉</label><input id="shClassKey" autocomplete="off"></div>
     <div><label>先生用の合言葉</label><input id="shTeacherKey" type="password" autocomplete="off"></div>
   </div>
   <button class="primary" id="shSave">保存してつながるか確かめる</button>
   <div id="shMsg" class="result"></div>
   <div id="shJoinArea" class="hidden">
-    <h3 style="font-size:15px;margin:16px 0 4px">児童に参加してもらう</h3>
-    <p class="muted">参加リンクには、送り先のURLと<b>児童用の合言葉</b>だけが入ります。先生用の合言葉は入りません。</p>
+    <h3 style="font-size:15px;margin:16px 0 4px"><span class="jd">児童</span>に参加してもらう</h3>
+    <p class="muted">参加リンクには、送り先のURLと<b><span class="jd">児童</span>用の合言葉</b>だけが入ります。先生用の合言葉は入りません。</p>
     <div class="btnrow">
       <button class="primary" id="shJoinLink">参加リンクをコピー</button>
       <button class="primary ghost" id="shJoinCode">参加コードをコピー</button>
@@ -496,7 +513,7 @@ ol.steps li{margin-bottom:4px}
     <textarea id="shJoinBox" class="code hidden" readonly></textarea>
     <div id="shJoinMsg" class="result"></div>
     <details>
-      <summary>児童のiPadでの参加のしかた</summary>
+      <summary><span class="jd">児童</span>のiPadでの参加のしかた</summary>
       <ol class="steps">
         <li>参加リンクをSafariで開き、「参加しますか？」で「OK」を押します。</li>
         <li>出席番号を入れます（名前は入れません）。</li>
@@ -514,7 +531,7 @@ const CLASS_NAME  = '3年2組';                  // クラス名（児童の名�
 const CLASS_KEY   = 'ここに児童用の合言葉';     // 参加リンクで児童の端末に入る
 const TEACHER_KEY = 'ここに先生用の長い合言葉'; // 児童には教えない
 
-// ここから下は書きかえなくてよい（2026-12 版：先生コメント・写真・記録の復元・天気メモ）
+// ここから下は書きかえなくてよい（2026-12 版：先生コメント・写真・記録の復元・天気メモ・実の数・糖度・花の数）
 const RAW = '提出';
 const VIEW = '記録一覧';
 const COMMENT = 'コメント';
@@ -522,7 +539,8 @@ const PHOTO = '写真';
 const RESTORE = '復元コード';
 const PHOTO_FOLDER = 'Plant Lab 写真';
 const VIEW_HEAD = ['出席番号', 'ニックネーム', '植物', '種まき日', '発芽日', '観察日',
-  '草丈(cm)', '葉(枚)', '茎の太さ(mm)', '様子', 'メモ', '天気', '気温(℃)', '先生コメント', '写真'];
+  '草丈(cm)', '葉(枚)', '茎の太さ(mm)', '様子', 'メモ', '天気', '気温(℃)', '先生コメント', '写真',
+  '実の数(個)', '糖度(%)', '花の数(個)'];
 const ID_RE = /^[A-Za-z0-9_-]{1,60}$/;
 const MAX_PHOTOS = 300;          // 1人あたりの写真の上限
 const RESTORE_HOURS = 24;        // 復元コードの有効時間
@@ -682,7 +700,8 @@ function doGet(e) {
         uid: (me && s.uid === me) ? s.uid : 'm' + (i + 1),
         plants: (s.plants || []).map(pl => ({
           preset: pl.preset, group: pl.group, startDate: pl.startDate, germDate: pl.germDate,
-          records: (pl.records || []).map(r => ({ date: r.date, height: r.height, leaves: r.leaves, stem: r.stem }))
+          records: (pl.records || []).map(r => ({ date: r.date, height: r.height, leaves: r.leaves, stem: r.stem,
+            fruits: r.fruits, brix: r.brix, flowers: r.flowers }))
         }))
       }))
     });
@@ -780,7 +799,8 @@ function rebuildView_() {
     const k = s.uid + '|' + (r.rid || '');
     rows.push([s.number, s.nickname, pl.name, pl.startDate, pl.germDate,
       r.date, r.height, r.leaves, r.stem, r.condition, r.notes,
-      r.weather, r.temp, r.rid ? (cm[k] || '') : '', r.rid && ph[k] ? 'あり' : ''].map(safe_));
+      r.weather, r.temp, r.rid ? (cm[k] || '') : '', r.rid && ph[k] ? 'あり' : '',
+      r.fruits, r.brix, r.flowers].map(safe_));
   })));
   const n = VIEW_HEAD.length;
   const sh = sheet_(VIEW, VIEW_HEAD);
@@ -814,7 +834,7 @@ function out_(obj) {
 }
 </script>
 <div class="card">
-  <h2>児童の提出を読みこむ</h2>
+  <h2><span class="jd">児童</span>の提出を読みこむ</h2>
   <label>提出ファイル（まとめて選べます）</label><input id="tFiles" type="file" accept=".json,application/json,text/plain" multiple>
   <label>コードをはりつけて（複数あるときは1行に1つ）</label><textarea id="tCode" class="code" placeholder="PLAB1: で始まるコード"></textarea>
   <button class="primary" id="tCodeGo">コードを読みこむ</button>
@@ -822,8 +842,8 @@ function out_(obj) {
   <p class="muted">同じ出席番号の提出が来たら、新しく出されたほうに入れかえます。</p>
 </div>
 <div class="card">
-  <h2>児童にクラスデータをわたす</h2>
-  <p class="muted">児童の端末でクラスとくらべるためのファイルです。出席番号・ニックネーム・メモ・様子は入らず、数値（種まき日・発芽日・草丈・葉の枚数・茎の太さ）だけが入ります。</p>
+  <h2><span class="jd">児童</span>にクラスデータをわたす</h2>
+  <p class="muted"><span class="jd">児童</span>の端末でクラスとくらべるためのファイルです。出席番号・ニックネーム・メモ・様子は入らず、数値（種まき日・発芽日・草丈・葉の枚数・茎の太さ）だけが入ります。</p>
   <div class="btnrow">
     <button class="primary" id="tExportClass">ファイルで出す</button>
     <button class="primary ghost hidden" id="tShareClass">共有する</button>
@@ -849,11 +869,14 @@ function out_(obj) {
   <h2>設定</h2>
   <label>クラス名</label><input id="tClassName">
   <button class="primary ghost" id="tClassSave">クラス名を保存</button>
+  <label for="tSchool">校種</label><select id="tSchool"><option value="es">小学校（画面の表記は「児童」）</option><option value="jh">中学校（画面の表記は「生徒」）</option></select>
+  <p class="muted" style="margin-top:4px">参加リンクと参加コードにも入ります。あとで変えたときは、参加リンク（または参加コード）をもう一度わたすと、<span class="jd">児童</span>の端末の表記も変わります。</p>
+  <div id="tSchoolMsg" class="result"></div>
   <label>新しいパスコード（4文字以上）</label><input id="tNewPass" type="password" autocomplete="new-password">
   <button class="primary ghost" id="tPassSave">パスコードを変える</button>
-  <button class="primary danger" id="tClearAll">児童のデータをすべて消す</button>
-  <div class="notice" style="margin-top:12px">データはこの端末のブラウザ内に保存されます。「スプレッドシートと連携」を設定したときだけ、児童の記録が先生のGoogleスプレッドシートに送られます。写真は、児童が「写真も先生に送る」にしているときだけ、小さくして先生のGoogleドライブに送られます。パスコードは本当のログインではないので、先生用の画面は先生の端末で使ってください。</div>
-  <button class="primary ghost" id="tExit">児童の画面にもどる</button>
+  <button class="primary danger" id="tClearAll"><span class="jd">児童</span>のデータをすべて消す</button>
+  <div class="notice" style="margin-top:12px">データはこの端末のブラウザ内に保存されます。「スプレッドシートと連携」を設定したときだけ、<span class="jd">児童</span>の記録が先生のGoogleスプレッドシートに送られます。写真は、<span class="jd">児童</span>が「写真も先生に送る」にしているときだけ、小さくして先生のGoogleドライブに送られます。パスコードは本当のログインではないので、先生用の画面は先生の端末で使ってください。</div>
+  <button class="primary ghost" id="tExit"><span class="jd">児童</span>の画面にもどる</button>
 </div>
 </section>
 
@@ -890,14 +913,34 @@ const PRESETS={
   basil:{name:'バジル（標準）',modelType:'logistic',K:45,leafK:40,r:0.08,t0:35,h0:2,v:0.9,leafV:0.7},
   radish:{name:'ラディッシュ（標準）',modelType:'logistic',K:20,leafK:10,r:0.14,t0:16,h0:1,v:0.8,leafV:0.35},
   daikon:{name:'ダイコン（標準）',modelType:'logistic',K:45,leafK:20,r:0.09,t0:30,h0:1,v:1.1,leafV:0.4},
+  viola:{name:'ビオラ（標準）',modelType:'logistic',K:20,leafK:40,r:0.08,t0:35,h0:2,v:0.5,leafV:0.9},
   custom:{name:'カスタム（自由設定）',modelType:'logistic',K:100,leafK:25,r:0.08,t0:40,h0:2,v:1.5,leafV:0.4}
 };
 const METRICS={
   germ:{label:'発芽までの日数',unit:'日',digits:1},
   height:{label:'草丈',unit:'cm',digits:1},
   leaves:{label:'葉の枚数',unit:'枚',digits:1},
-  stem:{label:'茎の太さ',unit:'mm',digits:1}
+  stem:{label:'茎の太さ',unit:'mm',digits:1},
+  fruits:{label:'実の数',unit:'個',digits:1},
+  brix:{label:'糖度',unit:'%',digits:1},
+  flowers:{label:'花の数',unit:'個',digits:1}
 };
+// 植物によって足す記録（ミニトマト：実の数・糖度、ビオラ：花の数）
+const EXTRA_KEYS=['fruits','brix','flowers'];
+const EXTRA_METRICS={minitomato:['fruits','brix'],viola:['flowers']};
+function extrasFor(preset,name){return EXTRA_METRICS[preset]||((!PRESETS[preset]||preset==='custom')?EXTRA_METRICS[guessPresetKey(name)]:null)||[]}
+function extrasOfGroup(g){g=String(g||'');return g.startsWith('name:')?extrasFor('custom',g.slice(5)):extrasFor(g,'')}
+function extrasOfPlant(p){return extrasFor(ensureMeta(p).preset,p)}
+function hasVal(v){return v!==''&&v!=null}
+function xOf(r){const o={};EXTRA_KEYS.forEach(k=>{const v=numStr(r&&r[k]);if(v!=='')o[k]=v});return o}
+function extraText(r){const t=[];if(!r)return '';if(hasVal(r.fruits))t.push(`実 ${r.fruits}個`);if(hasVal(r.brix))t.push(`糖度 ${r.brix}%`);if(hasVal(r.flowers))t.push(`花 ${r.flowers}個`);return t.join('・')}
+// 種目ボタンのうち、その植物にない項目をかくし、選べないものが選ばれていたら戻す
+function fitSeg(sel,dkey,cur,extras,fallback){
+  let v=cur;
+  if(EXTRA_KEYS.includes(v)&&!extras.includes(v))v=fallback;
+  document.querySelectorAll(sel).forEach(b=>{const k=b.dataset[dkey];b.classList.toggle('hidden',EXTRA_KEYS.includes(k)&&!extras.includes(k));b.classList.toggle('active',k===v)});
+  return v;
+}
 
 function guessPresetKey(name){
   const n=String(name||'');
@@ -908,6 +951,7 @@ function guessPresetKey(name){
   if(n.includes('バジル'))return 'basil';
   if(n.includes('ラディッシュ')||n.includes('ハツカダイコン'))return 'radish';
   if(n.includes('ダイコン')||n.includes('大根'))return 'daikon';
+  if(n.includes('ビオラ'))return 'viola';
   return 'custom';
 }
 
@@ -935,6 +979,14 @@ if(!data.profile.uid){
   try{localStorage.setItem(KEY,JSON.stringify(data))}catch(e){}
 }
 let myUid=data.profile.uid;
+// 校種（'es'=小学校・'jh'=中学校）。中学校なら画面の「児童」を「生徒」と書く
+function schoolType(){
+  const t=tdata&&tdata.school,p=data.profile&&data.profile.school;
+  const v=document.body.classList.contains('teacher')?t:(p||t);
+  return v==='jh'?'jh':'es';
+}
+function JD(){return schoolType()==='jh'?'生徒':'児童'}
+function applyTerm(){const w=JD();document.querySelectorAll('.jd').forEach(el=>{if(el.textContent!==w)el.textContent=w})}
 
 let tdata={className:'',pass:'',students:{}};
 try{
@@ -1370,7 +1422,7 @@ function compareView(o){
   if(o.showMean)leg.push({k:'meanDash',t:'クラス平均（点線）'});
   if(o.spread==='range')leg.push({k:'band',t:'最小〜最大の範囲'});
   if(o.spread==='sd')leg.push({k:'band',t:'平均±標準偏差'});
-  if(o.showAll)leg.push({k:'thin',t:o.ownName?'ほかの児童':'クラスのみんな'});
+  if(o.showAll)leg.push({k:'thin',t:o.ownName?'ほかの'+JD():'クラスのみんな'});
   o.legend.innerHTML=legendHTML(leg);
 
   // 比べる日：自分の最新の日。なければクラスのいちばん後ろの日
@@ -1389,7 +1441,7 @@ function compareView(o){
   else if(cst){
     if(ownVal!=null){
       const diff=ownVal-cst.mean;
-      const rel=Math.abs(diff)<Math.max(0.05*cst.mean,0.1)?'ほぼ平均と同じくらい':diff>0?`平均より ${fmt(diff)}${unit} 大きめ`:`平均より ${fmt(-diff)}${unit} 小さめ`;
+      const rel=Math.abs(diff)<Math.max(0.05*cst.mean,0.1)?'ほぼ平均と同じくらい':diff>0?`平均より ${fmt(diff)}${unit} ${metric==='brix'?'高め':'大きめ'}`:`平均より ${fmt(-diff)}${unit} ${metric==='brix'?'低め':'小さめ'}`;
       s=`種まきから <b>${refDay}日目</b> の${M.label}：${esc(ownName)} <b>${fmtSmart(ownVal)}${unit}</b> ／ クラス平均 <b>${fmt(cst.mean)}${unit}</b>（${cst.n}人）。${rel}です。`;
       if(o.spread==='range')s+=`<br>この日のクラスの範囲は ${fmt(cst.min)}〜${fmt(cst.max)}${unit} です。${ownVal<cst.min?'クラスでいちばん小さい値より小さいです。':ownVal>cst.max?'クラスでいちばん大きい値より大きいです。':'その中に入っています。'}`;
       if(o.spread==='sd'&&cst.n>=3){
@@ -1444,9 +1496,20 @@ function updateObserveHint(){
   const thL=calcTheory(meta,day,'leaves');
   const dayLabel=day>=0?`栽培 ${day}日目`:`開始 ${Math.abs(day)}日前`;
   $('observeTheoryHint').innerHTML=`<b>${esc(p)}</b>（${dayLabel}／開始日 ${meta.startDate}）<br>この日の理論値目安：草丈 <b>${fmt(thH)} cm</b>（範囲 ${fmt(thH*0.85)}〜${fmt(thH*1.15)} cm）／葉 <b>${fmt(thL,0)} 枚</b>`;
+  updateExtraFields(p);
   $('germTodayNote').textContent=meta.germDate?`いまの発芽日：${meta.germDate}（種まきから ${daysBetween(meta.startDate,meta.germDate)}日）`:`種まき日 ${meta.startDate} から ${day}日目です。`;
 }
 
+function updateExtraFields(p){
+  const ex=extrasOfPlant(p);
+  EXTRA_KEYS.forEach(k=>$('x_'+k).classList.toggle('hidden',!ex.includes(k)));
+  $('extraFields').classList.toggle('hidden',!ex.length);
+  const t=[];
+  if(ex.includes('fruits'))t.push('実の数は、その日についている実（青い実も赤い実も）を数えます。');
+  if(ex.includes('brix'))t.push('糖度は、糖度計ではかったときだけ入れます（Brix %）。');
+  if(ex.includes('flowers'))t.push('花の数は、その日にさいている花を数えます。');
+  $('extraNote').textContent=t.join('');
+}
 function germText(meta){
   if(!meta.germDate)return '発芽日：未記録';
   const g=daysBetween(meta.startDate,meta.germDate);
@@ -1494,7 +1557,7 @@ function renderHome(){
       const day=Math.max(0,daysBetween(m.startDate,r.date));
       const th=calcTheory(m,day,'height');
       const diffTxt=r.height!==''?`（理論値 ${fmt(th)} cm / 差 ${Number(r.height)-th>=0?'+':''}${fmt(Number(r.height)-th)} cm）`:'';
-      return `<div class="record"><b>${esc(r.plant)}</b>　${r.date}（${day}日目）<br>草丈 ${r.height||'—'} cm ${diffTxt} ・ 葉 ${r.leaves||'—'} 枚${r.stem?` ・ 茎 ${r.stem} mm`:''}<br><span class="muted">${esc(r.condition||'')}</span>${wxText(r)?` <span class="wx">${esc(wxText(r))}</span>`:''}${commentHtml(r)}</div>`;
+      return `<div class="record"><b>${esc(r.plant)}</b>　${r.date}（${day}日目）<br>草丈 ${r.height||'—'} cm ${diffTxt} ・ 葉 ${r.leaves||'—'} 枚${r.stem?` ・ 茎 ${r.stem} mm`:''}${extraText(r)?` ・ ${esc(extraText(r))}`:''}<br><span class="muted">${esc(r.condition||'')}</span>${wxText(r)?` <span class="wx">${esc(wxText(r))}</span>`:''}${commentHtml(r)}</div>`;
     }).join('')
     :'まだ記録がありません。「記録する」から最初の観察を入力しましょう。';
   renderComments();
@@ -1594,18 +1657,23 @@ function renderAnalysis(){
   const meta=ensureMeta(p);
   syncModelForm(p);
 
+  currentMetric=fitSeg('[data-an-metric]','anMetric',currentMetric,extrasOfPlant(p),'height');
+  const ex=EXTRA_KEYS.includes(currentMetric);
   const isLeaf=currentMetric==='leaves';
-  const unit=isLeaf?'枚':'cm';
-  const metricLabel=isLeaf?'葉の枚数':'草丈';
+  const unit=ex?METRICS[currentMetric].unit:isLeaf?'枚':'cm';
+  const metricLabel=ex?METRICS[currentMetric].label:isLeaf?'葉の枚数':'草丈';
 
   const rs=data.records
-    .filter(r=>r.plant===p&&(isLeaf?r.leaves!=='':r.height!==''))
-    .map(r=>({...r,day:Math.max(0,daysBetween(meta.startDate,r.date)),val:Number(isLeaf?r.leaves:r.height)}))
+    .filter(r=>r.plant===p&&hasVal(r[currentMetric])&&Number.isFinite(Number(r[currentMetric])))
+    .map(r=>({...r,day:Math.max(0,daysBetween(meta.startDate,r.date)),val:Number(r[currentMetric])}))
     .sort((a,b)=>a.day-b.day);
 
-  const showTheory=$('showTheory').checked;
-  const showBand=$('showBand').checked;
-  const showForecast=$('showForecast').checked;
+  $('anChecks').classList.toggle('hidden',ex);
+  $('anLegTheory').classList.toggle('hidden',ex);
+  $('anLegBand').classList.toggle('hidden',ex);
+  const showTheory=!ex&&$('showTheory').checked;
+  const showBand=!ex&&$('showBand').checked;
+  const showForecast=!ex&&$('showForecast').checked;
 
   const todayDay=Math.max(0,daysBetween(meta.startDate,today()));
   const lastRecDay=rs.length?rs[rs.length-1].day:todayDay;
@@ -1645,7 +1713,7 @@ function renderAnalysis(){
     const v=(yMax/yTicks)*i;
     const y=yOf(v);
     ctx.beginPath();ctx.moveTo(pad.l,y);ctx.lineTo(cssW-pad.r,y);ctx.stroke();
-    ctx.fillText(Math.round(v),pad.l-6,y+4);
+    ctx.fillText(Number.isInteger(v)?v:+v.toFixed(1),pad.l-6,y+4);
   }
   ctx.textAlign='left';
   ctx.fillText(unit,4,pad.t-4);
@@ -1714,9 +1782,29 @@ function renderAnalysis(){
     ctx.fillStyle='#4d5b53';
     ctx.font='12px sans-serif';
     ctx.textAlign='center';
-    ctx.fillText('実測を記録すると理論値との比較が表示されます',pad.l+plotW/2,pad.t+plotH/2);
+    ctx.fillText(ex?`${metricLabel}を記録すると、ここに折れ線で表示されます`:'実測を記録すると理論値との比較が表示されます',pad.l+plotW/2,pad.t+plotH/2);
   }
 
+  if(ex){
+    $('anTheory').textContent='—';$('anDiff').textContent='この項目には理論値がありません';
+    $('anForecast').textContent='—';$('anForecastDay').textContent='';
+    const hint={fruits:'実の数は、花がさいたあとに増えていきます。赤くなった実をとると減ることもあるので、メモにとった数を書いておくとあとで見返せます。',
+      brix:'糖度は実の甘さの目安です。同じ日でも実によってちがうので、はかった実の色や大きさもメモしておくとくらべやすくなります。',
+      flowers:'花の数は、さいている花を数えます。しぼんだ花をつむと、次の花がさきやすくなると言われています。'}[currentMetric];
+    if(rs.length){
+      const latest=rs[rs.length-1];
+      $('anActual').textContent=`${fmtSmart(latest.val)} ${unit}`;
+      $('anActualDay').textContent=`${latest.day}日目（${latest.date.slice(5)}）`;
+      let t=`<b>${metricLabel}の記録</b>：${rs.length}件`;
+      if(rs.length>=2){const first=rs[0],dd=latest.val-first.val;t+=` ／ ${first.day}日目の ${fmtSmart(first.val)}${unit} から ${latest.day}日目の ${fmtSmart(latest.val)}${unit}（${dd>=0?'+':''}${fmtSmart(+dd.toFixed(1))}${unit}）`}
+      $('analysisSummary').innerHTML=t+`<br><span class="muted">${hint}</span>`;
+    }else{
+      $('anActual').textContent='—';$('anActualDay').textContent='未記録';
+      $('analysisSummary').innerHTML=`<b>${metricLabel}</b>の記録はまだありません。「記録する」で入れると、ここに折れ線で表示されます。<br><span class="muted">${hint}</span>`;
+    }
+    renderHistory(p,meta);
+    return;
+  }
   const refDay=rs.length?rs[rs.length-1].day:todayDay;
   const thAtRef=calcTheory(meta,refDay,currentMetric);
   const fcDay=refDay+14;
@@ -1757,6 +1845,9 @@ function renderAnalysis(){
     $('analysisSummary').innerHTML=`<b>${metricLabel}の理論カーブ</b>を表示しています。開始日（${meta.startDate}）から現在 ${todayDay}日目の理論値は <b>${fmt(thAtRef,isLeaf?0:1)} ${unit}</b> です。観察を記録すると実測と理論値の差が自動計算されます。`;
   }
 
+  renderHistory(p,meta);
+}
+function renderHistory(p,meta){
   $('history').innerHTML=data.records
     .filter(r=>r.plant===p)
     .sort((a,b)=>b.date.localeCompare(a.date))
@@ -1768,7 +1859,7 @@ function renderAnalysis(){
       const lDiff=r.leaves!==''?Number(r.leaves)-thL:null;
       const hInfo=hDiff!==null?` <span class="muted">（理論 ${fmt(thH)} / 差 ${hDiff>=0?'+':''}${fmt(hDiff)}）</span>`:'';
       const lInfo=lDiff!==null?` <span class="muted">（理論 ${fmt(thL,0)} / 差 ${lDiff>=0?'+':''}${fmt(lDiff,0)}）</span>`:'';
-      return `<div class="record"><b>${r.date}</b>（栽培 ${day}日目）${wxText(r)?` <span class="wx">${esc(wxText(r))}</span>`:''}<br>草丈 ${r.height||'—'} cm${hInfo}<br>葉 ${r.leaves||'—'} 枚${lInfo}${r.stem?` ／ 茎 ${r.stem} mm`:''}<br>${esc(r.condition)}<br>${esc(r.notes)}${isImg(r.photo)?`<img class="preview" src="${esc(r.photo)}" alt="観察写真">`:''}${commentHtml(r)}</div>`;
+      return `<div class="record"><b>${r.date}</b>（栽培 ${day}日目）${wxText(r)?` <span class="wx">${esc(wxText(r))}</span>`:''}<br>草丈 ${r.height||'—'} cm${hInfo}<br>葉 ${r.leaves||'—'} 枚${lInfo}${r.stem?` ／ 茎 ${r.stem} mm`:''}${extraText(r)?` ／ ${esc(extraText(r))}`:''}<br>${esc(r.condition)}<br>${esc(r.notes)}${isImg(r.photo)?`<img class="preview" src="${esc(r.photo)}" alt="観察写真">`:''}${commentHtml(r)}</div>`;
     }).join('')||'記録はまだありません。';
 }
 
@@ -1792,6 +1883,20 @@ function renderThinkRef(){
     }
   }else{
     html=`<b>参考データ（${esc(p)}）</b>：草丈を記録すると、ここに理論値との差が表示されます。`;
+  }
+  const exl=extrasOfPlant(p);
+  if(exl.length){
+    const own={startDate:meta.startDate,records:data.records.filter(r=>r.plant===p)};
+    const cm=classMpsFor(p);
+    const parts=exl.map(k=>{
+      const pts=pointsOf(own,k);if(!pts.length)return '';
+      const last=pts[pts.length-1],M=METRICS[k];
+      let t=`最新の${M.label} <b>${fmtSmart(last.v)} ${M.unit}</b>（${last.d}日目）`;
+      if(cm.length){const c=classStats(cm,k).per.get(last.d);if(c)t+=` ／ 同じ日数のクラス平均 <b>${fmt(c.mean)} ${M.unit}</b>（${c.n}人）`}
+      return t;
+    }).filter(Boolean);
+    html+=parts.length?'<br>'+parts.join('<br>'):`<br><span class="muted">${exl.map(k=>METRICS[k].label).join('や')}を記録すると、ここにも出ます。</span>`;
+    if(exl.includes('brix'))html+='<br><span class="muted">ミニトマトの糖度は、日当たりや水やりの量で変わると言われています。仮説を立てるときのヒントにしてみましょう。</span>';
   }
   $('thinkRef').innerHTML=html;
   renderThinkWeather(p);
@@ -1854,6 +1959,7 @@ function renderCompare(){
   const p=$('cmpPlant').value||data.plants[0];
   if(!p)return;
   const meta=ensureMeta(p);
+  cmpMetric=fitSeg('[data-cmp-metric]','cmpMetric',cmpMetric,extrasOfPlant(p),'germ');
   const g=groupOf(p);
   const cd=data.classData;
   const cmps=classMpsFor(p);
@@ -1955,7 +2061,7 @@ function tempStr(v){
   return Number.isFinite(n)&&n>=-30&&n<=60?String(Math.round(n*10)/10):'';
 }
 function cleanRecord(r,withText){
-  const o={date:isDate(r&&r.date)?r.date:'',height:numStr(r&&r.height),leaves:numStr(r&&r.leaves),stem:numStr(r&&r.stem)};
+  const o={date:isDate(r&&r.date)?r.date:'',height:numStr(r&&r.height),leaves:numStr(r&&r.leaves),stem:numStr(r&&r.stem),...xOf(r)};
   if(withText){
     o.condition=String((r&&r.condition)||'').slice(0,40);o.notes=String((r&&r.notes)||'').slice(0,1000);
     const rid=String((r&&r.rid)??'');
@@ -1984,7 +2090,7 @@ function cleanSubmission(o){
   };
 }
 function cleanClassFile(o){
-  if(!o||o.type!=='plantlab-class')throw new Error('クラスデータではありません（児童の提出ファイルは先生の画面で読みこみます）');
+  if(!o||o.type!=='plantlab-class')throw new Error('クラスデータではありません（'+JD()+'の提出ファイルは先生の画面で読みこみます）');
   return {className:String(o.className||'').slice(0,30),exportedAt:String(o.exportedAt||''),sample:!!o.sample,importedAt:new Date().toISOString(),
     members:(Array.isArray(o.members)?o.members:[]).slice(0,200).map(m=>({uid:String((m&&m.uid)||'').slice(0,60),plants:(Array.isArray(m&&m.plants)?m.plants:[]).slice(0,20).map(p=>cleanPlant(p,false))}))};
 }
@@ -2005,7 +2111,7 @@ function buildSubmission(){
     plants:data.plants.map(p=>{
       const m=ensureMeta(p);
       return {name:p,preset:m.preset,group:groupOf(p),startDate:m.startDate,germDate:m.germDate||'',
-        records:data.records.filter(r=>r.plant===p).map(r=>({rid:String(r.id),date:r.date,height:r.height,leaves:r.leaves,stem:r.stem||'',condition:r.condition||'',weather:r.weather||'',temp:r.temp??'',notes:withNotes?(r.notes||''):''}))};
+        records:data.records.filter(r=>r.plant===p).map(r=>({rid:String(r.id),date:r.date,height:r.height,leaves:r.leaves,stem:r.stem||'',...xOf(r),condition:r.condition||'',weather:r.weather||'',temp:r.temp??'',notes:withNotes?(r.notes||''):''}))};
     }),
     thoughts:withNotes?data.thoughts.slice(0,30):[]
   };
@@ -2020,7 +2126,7 @@ function submissionName(){return `PlantLab_提出_${(data.profile.className||'�
 
 // ---------- 架空データ（動作確認用・実在しない数値） ----------
 function mulberry32(a){return function(){a|=0;a=a+0x6D2B79F5|0;let t=Math.imul(a^a>>>15,1|a);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296}}
-const STEM_SCALE={asagao:3,himawari:12,minitomato:9,housenka:6,basil:4,radish:3,daikon:5,custom:5};
+const STEM_SCALE={asagao:3,himawari:12,minitomato:9,housenka:6,basil:4,radish:3,daikon:5,viola:3,custom:5};
 function genSampleStudents(spec,sowDate,horizon,startNum,seed){
   const rnd=mulberry32(seed||20261220);
   const gauss=()=>{let u=0,v=0;while(!u)u=rnd();while(!v)v=rnd();return Math.sqrt(-2*Math.log(u))*Math.cos(2*Math.PI*v)};
@@ -2038,16 +2144,19 @@ function genSampleStudents(spec,sowDate,horizon,startNum,seed){
       const endDay=stopEarly?horizon-8-Math.floor(rnd()*6):horizon-Math.floor(rnd()*2);
       const recs=[];
       if(!notGerm){
-        let d=germ+Math.floor(rnd()*2),ph=0,pl=0,ps=0;
+        let d=germ+Math.floor(rnd()*2),ph=0,pl=0,ps=0,pf=0;
         while(d<=endDay){
           let h=1+f*(L(P.K,d-shift)-L(P.K,germ-shift));
           h=Math.max(ph,+(h*(1+gauss()*0.03)).toFixed(1));
           let lv=Math.max(pl,Math.round(2+fl*(L(P.leafK,d-shift)-L(P.leafK,germ-shift))+gauss()*0.4));
           let st=Math.max(ps,+(0.8+(STEM_SCALE[preset]||5)*fs*(h/P.K)+gauss()*0.05).toFixed(1));
           ph=h;pl=lv;ps=st;
+          const x={};
+          if(preset==='minitomato'&&d>=50){pf=Math.max(pf,Math.round((d-50)*0.35*fl+gauss()*0.5));x.fruits=String(pf);if(pf>=3&&rnd()<0.6)x.brix=String(Math.min(12,Math.max(4,+(6.5+gauss()).toFixed(1))))}
+          if(preset==='viola'&&d>=30)x.flowers=String(Math.max(0,Math.round((d-30)*0.3*fl+gauss()*0.8)));
           const last=d+4>endDay;
           const cond=last&&rnd()<0.15?(rnd()<0.5?'葉が黄色い':'少し元気がない'):'元気';
-          recs.push({date:addDays(sowDate,d),height:String(h),leaves:String(lv),stem:String(st),condition:cond,notes:notesPool[Math.floor(rnd()*notesPool.length)]});
+          recs.push({date:addDays(sowDate,d),height:String(h),leaves:String(lv),stem:String(st),...x,condition:cond,notes:notesPool[Math.floor(rnd()*notesPool.length)]});
           d+=2+Math.floor(rnd()*3);
         }
       }
@@ -2130,7 +2239,7 @@ function renderTHome(){
       if(lr&&lr.condition&&lr.condition!=='元気')isCare=true;
       const h=lastVal(pl,'height'),l=lastVal(pl,'leaves'),st=lastVal(pl,'stem');
       const tags=flagsFor(s,pl,cache).map(([c,t])=>`<span class="tag ${c}">${esc(t)}</span>`).join('');
-      return `<div class="muted">${esc(pl.name||groupLabel(pl.group))}：発芽 ${gd!=null?gd+'日':'—'} ／ 草丈 ${h?fmtSmart(h.v)+'cm':'—'}・葉 ${l?fmtSmart(l.v)+'枚':'—'}・茎 ${st?fmtSmart(st.v)+'mm':'—'}${lr?`（最終 ${lr.date.slice(5)}）`:''}</div>${tags?`<div class="tags">${tags}</div>`:''}`;
+      return `<div class="muted">${esc(pl.name||groupLabel(pl.group))}：発芽 ${gd!=null?gd+'日':'—'} ／ 草丈 ${h?fmtSmart(h.v)+'cm':'—'}・葉 ${l?fmtSmart(l.v)+'枚':'—'}・茎 ${st?fmtSmart(st.v)+'mm':'—'}${extrasOfGroup(pl.group).map(k=>{const v=lastVal(pl,k);return v?`・${METRICS[k].label} ${fmtSmart(v.v)}${METRICS[k].unit}`:''}).join('')}${lr?`（最終 ${lr.date.slice(5)}）`:''}</div>${tags?`<div class="tags">${tags}</div>`:''}`;
     }).join('');
     if(isStale)stale++;
     if(isCare)care++;
@@ -2151,7 +2260,7 @@ function tPhotoOf(s,rid){const m=s&&s.uid&&tdata.photos[s.uid];const id=m&&rid&&
 function tRecordHtml(s,pl,r,canWrite){
   const c=tCommentOf(s,r.rid),ph=tPhotoOf(s,r.rid);
   const wx=wxText(r);
-  let h=`<div class="muted" style="margin-top:6px">${esc(r.date)}（${isDate(pl.startDate)?daysBetween(pl.startDate,r.date)+'日目':''}）草丈 ${esc(r.height||'—')}cm・葉 ${esc(r.leaves||'—')}枚・茎 ${esc(r.stem||'—')}mm ／ ${esc(r.condition||'')}${wx?` ／ ${esc(wx)}`:''}${r.notes?`<br>　メモ：${esc(r.notes)}`:''}</div>`;
+  let h=`<div class="muted" style="margin-top:6px">${esc(r.date)}（${isDate(pl.startDate)?daysBetween(pl.startDate,r.date)+'日目':''}）草丈 ${esc(r.height||'—')}cm・葉 ${esc(r.leaves||'—')}枚・茎 ${esc(r.stem||'—')}mm${extraText(r)?'・'+esc(extraText(r)):''} ／ ${esc(r.condition||'')}${wx?` ／ ${esc(wx)}`:''}${r.notes?`<br>　メモ：${esc(r.notes)}`:''}</div>`;
   if(ph)h+=`<button class="smallbtn ghost" style="margin-top:6px" data-photo="${esc(ph)}">📷 写真を見る</button><img class="preview hidden" data-photo-img="${esc(ph)}" alt="観察写真">`;
   if(canWrite&&r.rid){
     h+=`<div class="cmtrow"><input data-cmt-in="${esc(r.rid)}" maxlength="200" placeholder="この記録への一言" value="${esc(c?c.text:'')}"><button class="smallbtn" data-cmt-save="${esc(r.rid)}" data-cmt-date="${esc(r.date)}" data-cmt-plant="${esc(pl.name||'')}">送る</button></div>`;
@@ -2177,14 +2286,14 @@ function renderTDetail(){
       ${shown.map(r=>tRecordHtml(s,pl,r,canWrite)).join('')}
       ${recs.length>shown.length?`<div class="muted" style="margin-top:6px">ほか ${recs.length-shown.length}件 <button class="smallbtn ghost" id="tShowAllBtn">すべて見る</button></div>`:''}</div>`;
   }).join('');
-  const cmtNote=canWrite?`<div class="muted" style="margin-top:6px">記録の下の欄に一言を書いて「送る」を押すと、児童のiPadに表示されます（空にして送ると消えます）。${noRid?'欄のない記録は前の版で送られたものです。児童がアプリを新しくして次に送ると書けるようになります。':''}</div>`
+  const cmtNote=canWrite?`<div class="muted" style="margin-top:6px">記録の下の欄に一言を書いて「送る」を押すと、${JD()}のiPadに表示されます（空にして送ると消えます）。${noRid?'欄のない記録は前の版で送られたものです。'+JD()+'がアプリを新しくして次に送ると書けるようになります。':''}</div>`
     :(s.sample?'':`<div class="muted" style="margin-top:6px">コメントを書くには「データ」画面でスプレッドシートと連携してください。</div>`);
   const th=(s.thoughts||[]).slice(0,3).map(t=>`<div class="muted" style="margin-top:4px">${esc(t.date)} ${esc(t.symptom)}：仮説「${esc(t.hypothesis)}」／次に確かめること「${esc(t.action)}」</div>`).join('');
   box.innerHTML=`<div class="row"><h2 style="margin:0">${esc(sLabel(s))}</h2><button class="smallbtn ghost" id="tDetailClose">閉じる</button></div>
     <div class="muted">提出 ${esc((s.exportedAt||'').slice(0,10))}${s.className?` ／ ${esc(s.className)}`:''}</div>
     ${cmtNote}${plantHtml}${th?`<div class="record"><b>考察</b>${th}</div>`:''}
-    ${canWrite?`<div class="record"><b>記録をもどすコード</b><div class="muted">この児童のiPadの記録が消えたときに使います。コードは6けたで、24時間のあいだに1回だけ使えます。</div><button class="primary ghost" id="tRestoreCode">復元コードを出す</button><div id="tRestoreMsg" class="result"></div></div>`:''}
-    <div class="btnrow"><button class="primary" id="tDetailGraph">クラスとグラフでくらべる</button><button class="primary danger" id="tDetailDel">この児童のデータを消す</button></div>`;
+    ${canWrite?`<div class="record"><b>記録をもどすコード</b><div class="muted">この${JD()}のiPadの記録が消えたときに使います。コードは6けたで、24時間のあいだに1回だけ使えます。</div><button class="primary ghost" id="tRestoreCode">復元コードを出す</button><div id="tRestoreMsg" class="result"></div></div>`:''}
+    <div class="btnrow"><button class="primary" id="tDetailGraph">クラスとグラフでくらべる</button><button class="primary danger" id="tDetailDel">この${JD()}のデータを消す</button></div>`;
   $('tDetailClose').onclick=()=>{tSelected='';tShowAll=false;renderTHome()};
   const all=$('tShowAllBtn');if(all)all.onclick=()=>{tShowAll=true;renderTDetail()};
   box.querySelectorAll('[data-cmt-save]').forEach(b=>b.onclick=()=>tSaveComment(s,b));
@@ -2242,12 +2351,13 @@ async function tMakeRestoreCode(s){
       body:JSON.stringify({key:tdata.sync.teacherKey,action:'restoreCode',number:s.number})});
     const code=String(j.code||'');
     if(!/^\d{6}$/.test(code))throw new Error('コードが作れませんでした');
-    msg.innerHTML=`<div class="codeshow">${esc(code)}</div>${esc(sLabel(s))} 用（${esc(fmtTime(j.expires))} まで・1回だけ）。児童のアプリの「クラス比較」→「記録をもどす（iPadのデータが消えたとき）」に、出席番号といっしょに入れてもらってください。`;
+    msg.innerHTML=`<div class="codeshow">${esc(code)}</div>${esc(sLabel(s))} 用（${esc(fmtTime(j.expires))} まで・1回だけ）。${JD()}のアプリの「クラス比較」→「記録をもどす（iPadのデータが消えたとき）」に、出席番号といっしょに入れてもらってください。`;
   }catch(e){msg.textContent='コードを出せませんでした：'+(e.code==='format'?'スプレッドシートのApps Scriptを新しいコードにしてください。':(e.message||''))}
 }
 function renderTGraph(){
   fillGroupSelect($('tgGroup'),false);
   const g=$('tgGroup').value;
+  tMetric=fitSeg('[data-t-metric]','tMetric',tMetric,g?extrasOfGroup(g):[],'germ');
   const mps=g?teacherMps(g):[];
   const sel=$('tgStudent'),old=sel.value;
   sel.innerHTML='<option value="">（なし）</option>'+mps.map(mp=>`<option value="${esc(mp.id)}">${esc(mp.label)}</option>`).join('');
@@ -2255,13 +2365,14 @@ function renderTGraph(){
   const own=mps.find(mp=>mp.id===sel.value)||null;
   compareView({
     canvas:$('tgChart'),legend:$('tgLegend'),stats:$('tgStats'),summary:$('tgSummary'),
-    metric:tMetric,classMps:mps,own,ownName:own?own.label:'選んだ児童',
+    metric:tMetric,classMps:mps,own,ownName:own?own.label:'選んだ'+JD(),
     showOwn:$('tgOwn').checked&&!!own,showMean:$('tgMean').checked,spread:$('tgSpread').value,showAll:$('tgAll').checked,
     isOthers:mp=>!own||mp.id!==own.id
   });
 }
 function renderTData(){
   $('tClassName').value=tdata.className||'';
+  $('tSchool').value=tdata.school==='jh'?'jh':'es';
   const sy=tdata.sync;
   $('shUrl').value=sy.url||'';$('shClassKey').value=sy.classKey||'';$('shTeacherKey').value=sy.teacherKey||'';
   $('shJoinArea').classList.toggle('hidden',!(sy.url&&sy.classKey));
@@ -2270,9 +2381,9 @@ function renderTData(){
 }
 function buildClassFile(){
   const list=studentsSorted();
-  return {type:'plantlab-class',version:1,className:tdata.className||'',exportedAt:new Date().toISOString(),sample:list.some(s=>s.sample),
+  return {type:'plantlab-class',version:1,className:tdata.className||'',school:tdata.school==='jh'?'jh':'es',exportedAt:new Date().toISOString(),sample:list.some(s=>s.sample),
     members:list.map(s=>({uid:s.uid,plants:s.plants.map(p=>({preset:p.preset,group:p.group,startDate:p.startDate,germDate:p.germDate,
-      records:p.records.map(r=>({date:r.date,height:r.height,leaves:r.leaves,stem:r.stem}))}))}))};
+      records:p.records.map(r=>({date:r.date,height:r.height,leaves:r.leaves,stem:r.stem,...xOf(r)}))}))}))};
 }
 function classFileName(){return `PlantLab_クラスデータ_${(tdata.className||'クラス').replace(/[\\/:*?"<>|\s]/g,'')}_${today()}.json`}
 function importSubmissions(objs){
@@ -2297,14 +2408,14 @@ function importSubmissions(objs){
 }
 function csvCell(v){v=String(v??'');if(/^[=+\-@\t\r]/.test(v)&&!/^-?\d+(\.\d+)?$/.test(v))v="'"+v;return /[",\n\r]/.test(v)?'"'+v.replace(/"/g,'""')+'"':v}
 function buildCsv(){
-  const head=['出席番号','ニックネーム','植物','種類','種まき日','発芽日','発芽までの日数','観察日','種まきから何日目','草丈cm','葉の枚数','茎の太さmm','様子','メモ','天気','気温℃','写真','先生コメント'];
+  const head=['出席番号','ニックネーム','植物','種類','種まき日','発芽日','発芽までの日数','観察日','種まきから何日目','草丈cm','葉の枚数','茎の太さmm','様子','メモ','天気','気温℃','写真','先生コメント','実の数','糖度%','花の数'];
   const rows=[head];
   studentsSorted().forEach(s=>s.plants.forEach(pl=>{
     const gd=germDaysOf(pl);
     const base=[s.number,s.nickname,pl.name,groupLabel(pl.group),pl.startDate,pl.germDate,gd??''];
     const recs=pl.records.slice().sort((a,b)=>a.date.localeCompare(b.date));
-    if(!recs.length)rows.push([...base,'','','','','','','','','','','']);
-    recs.forEach(r=>{const c=tCommentOf(s,r.rid);rows.push([...base,r.date,isDate(pl.startDate)?daysBetween(pl.startDate,r.date):'',r.height,r.leaves,r.stem,r.condition,r.notes,r.weather||'',r.temp??'',tPhotoOf(s,r.rid)?'あり':'',c?c.text:''])});
+    if(!recs.length)rows.push([...base,'','','','','','','','','','','','','','']);
+    recs.forEach(r=>{const c=tCommentOf(s,r.rid);rows.push([...base,r.date,isDate(pl.startDate)?daysBetween(pl.startDate,r.date):'',r.height,r.leaves,r.stem,r.condition,r.notes,r.weather||'',r.temp??'',tPhotoOf(s,r.rid)?'あり':'',c?c.text:'',r.fruits??'',r.brix??'',r.flowers??''])});
   }));
   return '\ufeff'+rows.map(r=>r.map(csvCell).join(',')).join('\r\n');
 }
@@ -2324,6 +2435,7 @@ function setMode(mode){
   $('tnav').classList.toggle('hidden',mode!=='teacher');
   $('brand').textContent=mode==='teacher'?'🌱 Plant Lab 先生用':'🌱 Plant Lab';
   $('subtitle').textContent=mode==='teacher'?`クラス管理　｜　${tdata.className||'クラス'}`:'GROW · OBSERVE · THINK　｜　栽培観察ノート';
+  applyTerm();
 }
 function enterStudent(){
   localStorage.setItem(ROLE_KEY,'student');
@@ -2366,12 +2478,21 @@ $('save').addEventListener('click',()=>{
   if(!$('date').value){alert('観察日を入力してください');return}
   const p=activePlant(),meta=ensureMeta(p),d=$('date').value;
   const germ=$('germToday').checked;
+  const exList=extrasOfPlant(p),xv={};
+  for(const k of EXTRA_KEYS){
+    const raw=exList.includes(k)?String($(k).value).trim():'';
+    if(raw===''){xv[k]='';continue}
+    const n=Number(raw);
+    const good=Number.isFinite(n)&&n>=0&&(k==='brix'?n<=40:(Number.isInteger(n)&&n<1000));
+    if(!good){alert(k==='brix'?'糖度は0〜40の数で入れてください（例：7.5）':`${METRICS[k].label}は0以上の整数で入れてください`);return}
+    xv[k]=String(n);
+  }
   if(germ){
     if(daysBetween(meta.startDate,d)<0){alert('観察日が種まき日より前です。日付を確かめてください。');return}
     if(meta.germDate&&meta.germDate!==d&&!confirm(`発芽日は ${meta.germDate} と記録されています。${d} に変えますか？`))return;
     meta.germDate=d;
   }
-  const hasNum=$('height').value!==''||$('leaves').value!==''||$('stem').value!=='';
+  const hasNum=$('height').value!==''||$('leaves').value!==''||$('stem').value!==''||EXTRA_KEYS.some(k=>xv[k]!=='');
   if(hasNum||$('notes').value.trim()||photoData||!germ){
     data.records.push({
       id:Date.now(),
@@ -2380,6 +2501,7 @@ $('save').addEventListener('click',()=>{
       height:$('height').value,
       leaves:$('leaves').value,
       stem:$('stem').value,
+      fruits:xv.fruits,brix:xv.brix,flowers:xv.flowers,
       condition:$('condition').value,
       weather:WEATHERS.includes($('weather').value)?$('weather').value:'',
       temp:tempStr($('temp').value),
@@ -2388,7 +2510,7 @@ $('save').addEventListener('click',()=>{
     });
   }
   persist();
-  ['height','leaves','stem','notes','photo','temp'].forEach(id=>$(id).value='');
+  ['height','leaves','stem','fruits','brix','flowers','notes','photo','temp'].forEach(id=>$(id).value='');
   $('germToday').checked=false;
   photoData='';
   $('photoPreview').classList.add('hidden');
@@ -2422,18 +2544,10 @@ $('addPlant').addEventListener('click',()=>{
 });
 
 $('analysisPlant').addEventListener('change',renderAnalysis);
-$('metricHeight').addEventListener('click',()=>{
-  currentMetric='height';
-  $('metricHeight').classList.add('active');
-  $('metricLeaves').classList.remove('active');
+document.querySelectorAll('[data-an-metric]').forEach(b=>b.addEventListener('click',()=>{
+  currentMetric=b.dataset.anMetric;
   renderAnalysis();
-});
-$('metricLeaves').addEventListener('click',()=>{
-  currentMetric='leaves';
-  $('metricLeaves').classList.add('active');
-  $('metricHeight').classList.remove('active');
-  renderAnalysis();
-});
+}));
 ['showTheory','showBand','showForecast'].forEach(id=>$(id).addEventListener('change',renderAnalysis));
 
 $('modelPreset').addEventListener('change',()=>{
@@ -2530,7 +2644,8 @@ $('exportCode').addEventListener('click',async()=>{
 });
 function loadClass(obj){
   data.classData=cleanClassFile(obj);
-  persist();renderCompare();renderThinkRef();
+  if(obj&&(obj.school==='jh'||obj.school==='es'))data.profile.school=obj.school;
+  persist();applyTerm();renderCompare();renderThinkRef();
   $('classMsg').innerHTML=`<b>${esc(data.classData.className||'クラス')}</b> のデータ（${data.classData.members.length}人分）を入れました。`;
 }
 $('classFile').addEventListener('change',async e=>{
@@ -2583,7 +2698,7 @@ $('tEnterGo').addEventListener('click',()=>{
 });
 $('tPass').addEventListener('keydown',e=>{if(e.key==='Enter')$('tEnterGo').click()});
 $('tForgot').addEventListener('click',()=>{
-  if(!confirm('パスコードを設定しなおすには、この端末に読みこんだ児童のデータを消す必要があります。消して設定しなおしますか？'))return;
+  if(!confirm('パスコードを設定しなおすには、この端末に読みこんだ'+JD()+'のデータを消す必要があります。消して設定しなおしますか？'))return;
   tdata={className:tdata.className,pass:'',students:{},sync:tdata.sync};tpersist();showTLogin();
 });
 
@@ -2611,22 +2726,22 @@ $('tCodeGo').addEventListener('click',()=>{
   $('tCode').value='';
 });
 $('tExportClass').addEventListener('click',()=>{
-  if(!studentsSorted().length){alert('まだ児童のデータがありません');return}
+  if(!studentsSorted().length){alert('まだ'+JD()+'のデータがありません');return}
   downloadText(classFileName(),JSON.stringify(buildClassFile()),'application/json');
-  $('tExportMsg').textContent=`「${classFileName()}」を保存しました。児童に配ってください。`;
+  $('tExportMsg').textContent=`「${classFileName()}」を保存しました。${JD()}に配ってください。`;
 });
 $('tShareClass').addEventListener('click',async()=>{
-  if(!studentsSorted().length){alert('まだ児童のデータがありません');return}
+  if(!studentsSorted().length){alert('まだ'+JD()+'のデータがありません');return}
   const ok=await shareText(classFileName(),JSON.stringify(buildClassFile()),'application/json');
   $('tExportMsg').textContent=ok?'共有の画面を開きました。':'共有できませんでした。「ファイルで出す」を使ってください。';
 });
 $('tCodeClass').addEventListener('click',async()=>{
-  if(!studentsSorted().length){alert('まだ児童のデータがありません');return}
+  if(!studentsSorted().length){alert('まだ'+JD()+'のデータがありません');return}
   const ok=await copyCode($('tClassCodeBox'),toCode(buildClassFile()));
   $('tExportMsg').textContent=ok?'コードをコピーしました。':'下のコードを全部えらんでコピーしてください。';
 });
 $('tCsv').addEventListener('click',()=>{
-  if(!studentsSorted().length){alert('まだ児童のデータがありません');return}
+  if(!studentsSorted().length){alert('まだ'+JD()+'のデータがありません');return}
   downloadText(`PlantLab_観察記録_${(tdata.className||'クラス').replace(/[\\/:*?"<>|\s]/g,'')}_${today()}.csv`,buildCsv(),'text/csv');
 });
 $('tSampleAdd').addEventListener('click',()=>{
@@ -2641,6 +2756,11 @@ $('tSampleDel').addEventListener('click',()=>{
   let n=0;Object.keys(tdata.students).forEach(k=>{if(tdata.students[k].sample){delete tdata.students[k];n++}});
   tpersist();alert(`架空データ ${n}人分を消しました`);
 });
+$('tSchool').addEventListener('change',()=>{
+  tdata.school=$('tSchool').value==='jh'?'jh':'es';tpersist();applyTerm();
+  $('tSchoolMsg').textContent=(tdata.school==='jh'?'中学校にしました。画面の表記を「生徒」にします。':'小学校にしました。画面の表記を「児童」にします。')+
+    (tdata.sync.url&&tdata.sync.classKey?'参加しているiPadの表記も変えるときは、参加リンクをもう一度わたしてください。':'');
+});
 $('tClassSave').addEventListener('click',()=>{tdata.className=$('tClassName').value.trim().slice(0,30);tpersist();setMode('teacher');alert('クラス名を保存しました')});
 $('tPassSave').addEventListener('click',()=>{
   const p=$('tNewPass').value;
@@ -2648,7 +2768,7 @@ $('tPassSave').addEventListener('click',()=>{
   tdata.pass=weakHash(p);tpersist();$('tNewPass').value='';alert('パスコードを変えました');
 });
 $('tClearAll').addEventListener('click',()=>{
-  if(!confirm('この端末に読みこんだ児童のデータをすべて消しますか？元にはもどせません。'))return;
+  if(!confirm('この端末に読みこんだ'+JD()+'のデータをすべて消しますか？元にはもどせません。'))return;
   tdata.students={};tdata.comments={};tdata.photos={};tSelected='';tpersist();alert('消しました');
 });
 $('tExit').addEventListener('click',enterStudent);
@@ -2805,7 +2925,7 @@ function mergeRestored(sub,uid){
       let id=r.rid&&!ids.has(r.rid)?(/^\d{1,15}$/.test(r.rid)?Number(r.rid):r.rid):base++;
       while(ids.has(String(id)))id=base++;
       ids.add(String(id));same.add(keyOf(name,r));
-      data.records.push({id,plant:name,date:r.date,height:r.height,leaves:r.leaves,stem:r.stem||'',condition:r.condition||'元気',weather:r.weather||'',temp:r.temp||'',notes:r.notes||'',photo:''});
+      data.records.push({id,plant:name,date:r.date,height:r.height,leaves:r.leaves,stem:r.stem||'',fruits:r.fruits||'',brix:r.brix||'',flowers:r.flowers||'',condition:r.condition||'元気',weather:r.weather||'',temp:r.temp||'',notes:r.notes||'',photo:''});
       added++;
     });
   });
@@ -2899,15 +3019,19 @@ function cleanJoin(o){
   const url=String(o.url||'').trim(),key=String(o.key||'');
   if(!SYNC_URL_RE.test(url))throw new Error('送り先がGoogleのApps ScriptのURLではないので使えません');
   if(!key||key.length>100)throw new Error('合言葉が入っていません');
-  return {url,key,className:String(o.className||'').slice(0,30)};
+  return {url,key,className:String(o.className||'').slice(0,30),school:o.school==='jh'||o.school==='es'?o.school:''};
 }
 function applyJoin(j,askFirst){
   const s=data.sync;
-  if(s.url===j.url&&s.key===j.key)return 'same';
+  if(s.url===j.url&&s.key===j.key){
+    if(j.school&&data.profile.school!==j.school){data.profile.school=j.school;saveLocal();applyTerm();render()}
+    return 'same';
+  }
   if(askFirst&&!confirm(`「${j.className||'クラス'}」に参加しますか？\n参加すると、記録を保存したときに先生のGoogleスプレッドシートへ送ります（写真は小さくして先生のGoogleドライブへ送ります。送らない設定は「クラス比較」画面でできます）。`))return 'cancel';
   Object.assign(s,{url:j.url,key:j.key,className:j.className,lastHash:'',lastOk:'',pending:false,lastErr:'',lastClassPull:0});
   if(!data.profile.className&&j.className)data.profile.className=j.className;
-  saveLocal();
+  if(j.school)data.profile.school=j.school;
+  saveLocal();applyTerm();
   return 'joined';
 }
 function afterJoin(){
@@ -2998,29 +3122,29 @@ $('shPull').addEventListener('click',()=>tPull(true));
 $('shSave').addEventListener('click',async()=>{
   const url=$('shUrl').value.trim(),ck=$('shClassKey').value.trim(),tk=$('shTeacherKey').value.trim(),msg=$('shMsg');
   if(!SYNC_URL_RE.test(url)){msg.textContent='URLは https://script.google.com/macros/s/…/exec の形です。Apps Scriptの「デプロイ」で出たウェブアプリのURLをはりつけてください。';return}
-  if(ck.length<4||tk.length<8){msg.textContent='児童用の合言葉は4文字以上、先生用の合言葉は8文字以上にしてください。';return}
-  if(ck===tk){msg.textContent='児童用と先生用の合言葉は、別のものにしてください。';return}
+  if(ck.length<4||tk.length<8){msg.textContent=JD()+'用の合言葉は4文字以上、先生用の合言葉は8文字以上にしてください。';return}
+  if(ck===tk){msg.textContent=JD()+'用と先生用の合言葉は、別のものにしてください。';return}
   tdata.sync={...tdata.sync,url,classKey:ck,teacherKey:tk,lastPull:0};tpersist();renderTData();
   msg.textContent='つながるか確かめています…';
   try{
     const c=await syncFetch(url+'?mode=class&key='+encodeURIComponent(ck),{method:'GET'});
-    if(!c||c.type!=='plantlab-class')throw new Error('児童用の合言葉で読めませんでした');
+    if(!c||c.type!=='plantlab-class')throw new Error(JD()+'用の合言葉で読めませんでした');
     const t=await syncFetch(url+'?mode=teacher&key='+encodeURIComponent(tk),{method:'GET'});
     if(!Array.isArray(t.submissions))throw new Error('先生用の合言葉で読めませんでした');
     if(!tdata.className&&c.className){tdata.className=String(c.className).slice(0,30);tpersist();renderTData()}
-    msg.innerHTML=`<b>つながりました。</b>クラス名「${esc(c.className||'')}」、いま届いている提出は ${t.submissions.length}人分です。下の参加リンクを児童にわたしてください。`;
+    msg.innerHTML=`<b>つながりました。</b>クラス名「${esc(c.className||'')}」、いま届いている提出は ${t.submissions.length}人分です。下の参加リンクを${JD()}にわたしてください。`;
   }catch(e){msg.textContent='つながりませんでした：'+(e.message||'')+'（Apps Scriptに書いた合言葉と同じか、確かめてください）'}
 });
-function joinObj(){return {type:'plantlab-join',version:1,url:tdata.sync.url,key:tdata.sync.classKey,className:tdata.className||''}}
+function joinObj(){return {type:'plantlab-join',version:1,url:tdata.sync.url,key:tdata.sync.classKey,className:tdata.className||'',school:tdata.school==='jh'?'jh':'es'}}
 $('shJoinLink').addEventListener('click',async()=>{
   const link=location.href.split('#')[0]+'#join='+encodeURIComponent(toCode(joinObj()).slice(6));
   const ok=await copyCode($('shJoinBox'),link);
   $('shJoinMsg').textContent=(ok?'参加リンクをコピーしました。':'下のリンクを全部えらんでコピーしてください。')+
-    (location.protocol==='file:'?'このアプリをファイルのまま開いているので、このリンクは児童のiPadでは開けません。アプリをウェブに置いたURLで開いてから作るか、「参加コード」を使ってください。':'Google Classroomなどで児童にわたしてください。');
+    (location.protocol==='file:'?'このアプリをファイルのまま開いているので、このリンクは'+JD()+'のiPadでは開けません。アプリをウェブに置いたURLで開いてから作るか、「参加コード」を使ってください。':'Google Classroomなどで'+JD()+'にわたしてください。');
 });
 $('shJoinCode').addEventListener('click',async()=>{
   const ok=await copyCode($('shJoinBox'),toCode(joinObj()));
-  $('shJoinMsg').textContent=ok?'参加コードをコピーしました。児童はアプリの「クラス比較」画面の「先生の参加コードを入れる」にはりつけます。':'下のコードを全部えらんでコピーしてください。';
+  $('shJoinMsg').textContent=ok?'参加コードをコピーしました。'+JD()+'はアプリの「クラス比較」画面の「先生の参加コードを入れる」にはりつけます。':'下のコードを全部えらんでコピーしてください。';
 });
 $('shOff').addEventListener('click',()=>{
   if(!confirm('この端末でのスプレッドシート連携をやめますか？（スプレッドシートの記録は消えません）'))return;
