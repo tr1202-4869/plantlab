@@ -3,10 +3,11 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<meta name="theme-color" content="#246b45">
+<meta name="theme-color" content="#1f5f3d">
 <title>Plant Lab</title>
 <style>
-:root{--green:#246b45;--pale:#eaf4ed;--amber:#d97706;--amber-pale:#fef3c7;--blue:#2563eb;--blue-pale:#e0eafc;--ink:#203128;--muted:#66756c;--line:#dce7df;--bg:#f5f8f5;--navy:#2f4a6b}
+/* 配色：文字と背景は4.5:1以上。グラフは「自分＝青の実線と点」「くらべるもの（理論値・クラス平均）＝朱色の点線」で、色だけにたよらず線の形でも分ける（Okabe-Ito / CUD 推奨配色） */
+:root{--green:#1f5f3d;--pale:#eaf4ed;--amber:#b45309;--amber-pale:#fef3c7;--blue:#0072b2;--blue-pale:#e3eff8;--own:#0072b2;--own-pale:#e3eff8;--ref:#d55e00;--ref-text:#a84a00;--ref-pale:#fdebdc;--ink:#203128;--muted:#4d5b53;--line:#dce7df;--edge:#7a8880;--bg:#f5f8f5;--navy:#2f4a6b;--navy-pale:#e5ebf3}
 *{box-sizing:border-box}
 body{margin:0;background:var(--bg);color:var(--ink);font-family:-apple-system,BlinkMacSystemFont,"Hiragino Kaku Gothic ProN",Meiryo,sans-serif;padding-bottom:calc(82px + env(safe-area-inset-bottom))}
 header{background:var(--green);color:white;padding:calc(16px + env(safe-area-inset-top)) 18px 18px;position:sticky;top:0;z-index:5}
@@ -15,9 +16,9 @@ body.teacher header{background:var(--navy)}
 main{max-width:720px;margin:auto;padding:16px}
 nav{position:fixed;bottom:0;left:0;right:0;background:#fff;border-top:1px solid var(--line);display:grid;grid-template-columns:repeat(6,1fr);padding:7px 3px calc(7px + env(safe-area-inset-bottom));z-index:10}
 nav#tnav{grid-template-columns:repeat(3,1fr)}
-nav button{border:0;background:none;color:#637168;font-size:11px;padding:7px 1px;display:flex;flex-direction:column;gap:4px;align-items:center;cursor:pointer}
-nav button span{font-size:20px}nav button.active{color:var(--green);font-weight:800}
-body.teacher nav button.active{color:var(--navy)}
+nav button{border:0;background:none;color:var(--muted);border-radius:10px;font-size:11px;padding:7px 1px;display:flex;flex-direction:column;gap:4px;align-items:center;cursor:pointer}
+nav button span{font-size:20px}nav button.active{color:var(--green);font-weight:800;background:var(--pale);box-shadow:inset 0 -3px 0 var(--green)}
+body.teacher nav button.active{color:var(--navy);background:var(--navy-pale);box-shadow:inset 0 -3px 0 var(--navy)}
 h1{font-size:22px;margin:5px 0 14px}h2{font-size:17px;margin:0 0 10px}
 .card{background:#fff;border:1px solid var(--line);border-radius:16px;padding:15px;margin:12px 0;box-shadow:0 2px 8px #193c2410}
 .muted{color:var(--muted);font-size:13px;line-height:1.55}
@@ -28,18 +29,26 @@ h1{font-size:22px;margin:5px 0 14px}h2{font-size:17px;margin:0 0 10px}
 .stat{background:var(--pale);border-radius:12px;padding:12px}
 .stat.amber{background:var(--amber-pale)}
 .stat.blue{background:var(--blue-pale)}
+.stat.own{background:var(--own-pale);border-left:5px solid var(--own)}
+.stat.ref{background:var(--ref-pale);border-left:5px dashed var(--ref)}
 .stat b{font-size:20px;display:block;margin-top:4px}
 .stat small{display:block;font-size:11px;color:var(--muted);margin-top:2px}
 label{display:block;font-size:13px;font-weight:700;margin:12px 0 5px}
-input,select,textarea{width:100%;font:inherit;font-size:16px;border:1px solid #cbd9ce;border-radius:10px;padding:11px;background:#fff;color:var(--ink)}
+input::placeholder,textarea::placeholder{color:#5f6b64;opacity:1}
+input,select,textarea{width:100%;font:inherit;font-size:16px;border:1px solid var(--edge);border-radius:10px;padding:11px;background:#fff;color:var(--ink)}
 textarea{min-height:88px;resize:vertical}
 textarea.code{min-height:70px;font-family:ui-monospace,Menlo,monospace;font-size:12px}
 button.primary,.smallbtn{border:0;border-radius:11px;background:var(--green);color:#fff;font-weight:750;font-size:15px;padding:12px 15px;width:100%;margin-top:13px;cursor:pointer}
 body.teacher button.primary,button.primary.navy{background:var(--navy)}
-button.primary.ghost{background:var(--pale);color:var(--green)}
-button.primary.danger{background:#fde8e8;color:#9b1c1c}
+button.primary.ghost{background:var(--pale);color:var(--green);box-shadow:inset 0 0 0 2px var(--green)}
+button.primary.danger{background:#fde8e8;color:#9b1c1c;box-shadow:inset 0 0 0 2px #9b1c1c}
+body.teacher button.primary.ghost,body.teacher .smallbtn.ghost{background:var(--navy-pale);color:var(--navy);box-shadow:inset 0 0 0 2px var(--navy)}
+body.teacher button.primary.danger{background:#fde8e8;color:#9b1c1c;box-shadow:inset 0 0 0 2px #9b1c1c}
+body.teacher .smallbtn{background:var(--navy)}
+button:disabled{opacity:.6;cursor:default}
+:focus-visible{outline:3px solid var(--own);outline-offset:2px}
 .smallbtn{width:auto;font-size:13px;padding:8px 11px;margin:0}
-.smallbtn.ghost{background:var(--pale);color:var(--green)}
+.smallbtn.ghost{background:var(--pale);color:var(--green);box-shadow:inset 0 0 0 2px var(--green)}
 .btnrow{display:flex;flex-wrap:wrap;gap:8px;margin-top:12px}
 .btnrow button.primary{flex:1 1 140px;margin-top:0}
 .row{display:flex;align-items:center;justify-content:space-between;gap:10px}
@@ -48,24 +57,24 @@ button.primary.danger{background:#fde8e8;color:#9b1c1c}
 .tag{background:var(--pale);color:var(--green);font-size:11px;padding:4px 8px;border-radius:99px;font-weight:700;white-space:nowrap;display:inline-block}
 .tag.amber{background:var(--amber-pale);color:#92400e}
 .tag.blue{background:var(--blue-pale);color:#1e3a8a}
-.tag.gray{background:#eef0ef;color:#55615a}
+.tag.gray{background:#eef0ef;color:#4d5b53}
 .tags{display:flex;flex-wrap:wrap;gap:5px;margin-top:5px}
 .record{border-top:1px solid var(--line);padding:11px 0}.record:first-child{border:0}
 .srow{cursor:pointer}.srow:hover{background:#f7faf8}
-.srow.sel{background:#eef3fa}
+.srow.sel{background:var(--navy-pale);box-shadow:inset 4px 0 0 var(--navy)}
 img.preview{width:100%;max-height:240px;object-fit:cover;border-radius:12px;margin-top:8px}
 canvas{width:100%;height:240px;display:block}
 .hidden{display:none!important}
 .notice{background:#fff8df;border:1px solid #f0df9e;border-radius:12px;padding:11px;font-size:12px;line-height:1.5}
 .info{background:#eef7f1;border:1px solid #cde3d4;border-radius:12px;padding:11px;font-size:13px;line-height:1.55}
-.legend{display:flex;flex-wrap:wrap;gap:12px;align-items:center;font-size:12px;color:var(--muted);margin:8px 0 4px}
+.legend{display:flex;flex-wrap:wrap;gap:12px;align-items:center;font-size:13px;color:var(--ink);margin:8px 0 4px}
 .legend span{display:inline-flex;align-items:center;gap:5px}
-.dot{width:10px;height:10px;border-radius:50%;display:inline-block}
-.dash{width:16px;height:0;border-top:2.5px dashed var(--amber);display:inline-block}
-.solid{width:16px;height:0;border-top:3px solid var(--blue);display:inline-block}
-.thin{width:16px;height:0;border-top:1.5px solid #9aa8a0;display:inline-block}
-.band{width:14px;height:10px;border-radius:3px;background:rgba(217,119,6,.2);border:1px solid rgba(217,119,6,.45);display:inline-block}
-.band.blue{background:rgba(37,99,235,.15);border-color:rgba(37,99,235,.4)}
+.dot{width:12px;height:12px;border-radius:50%;display:inline-block}
+.dash{width:22px;height:0;border-top:3px dashed var(--ref);display:inline-block}
+.solid{width:22px;height:0;border-top:3px solid var(--ref);display:inline-block}
+.thin{width:22px;height:0;border-top:2px solid #7d8c84;display:inline-block}
+.band{width:16px;height:11px;border-radius:3px;background:rgba(213,94,0,.16);border:1.5px solid var(--ref);display:inline-block}
+.band.blue{background:rgba(213,94,0,.16);border-color:var(--ref)}
 .seg{display:grid;grid-template-columns:repeat(2,1fr);gap:6px;background:var(--bg);padding:4px;border-radius:11px;margin:10px 0}
 .seg button{border:0;background:transparent;padding:8px;border-radius:8px;font-size:13px;font-weight:700;color:var(--muted);cursor:pointer}
 .seg button.active{background:#fff;color:var(--green);box-shadow:0 1px 3px #00000014}
@@ -88,11 +97,11 @@ details[open] summary::before{content:"▾ "}
 .result{font-size:13px;line-height:1.6;margin-top:10px}
 .tcomment{background:#eef3fb;border:1px solid #cfdcf1;border-radius:10px;padding:7px 9px;margin-top:6px;font-size:13px;line-height:1.5;color:#1e3a8a}
 .cmtrow{display:flex;gap:6px;align-items:center;margin-top:6px}.cmtrow input{margin:0;flex:1}
-.wx{display:inline-block;font-size:12px;color:#55615a}
+.wx{display:inline-block;font-size:12px;color:var(--muted)}
 .codeshow{font-size:26px;font-weight:800;letter-spacing:4px;color:var(--green)}
 .syncbox{background:var(--pale);border-radius:12px;padding:11px 12px;margin-top:12px;font-size:13px;line-height:1.6}
-.syncdot{display:inline-block;width:9px;height:9px;border-radius:50%;margin-right:6px;background:#9aa8a0;vertical-align:1px}
-.syncdot.ok{background:#16a34a}.syncdot.err{background:var(--amber)}
+.syncdot{display:inline-block;width:18px;height:18px;line-height:18px;border-radius:50%;margin-right:6px;background:#6b7770;color:#fff;font-size:12px;font-weight:800;text-align:center;vertical-align:-3px}
+.syncdot::before{content:"…"}.syncdot.ok{background:var(--own)}.syncdot.ok::before{content:"✓"}.syncdot.err{background:#b5501a;border-radius:4px}.syncdot.err::before{content:"!"}
 #syncToast{position:fixed;left:50%;transform:translateX(-50%) translateY(20px);bottom:calc(92px + env(safe-area-inset-bottom));background:#203128;color:#fff;font-size:14px;padding:10px 16px;border-radius:999px;opacity:0;pointer-events:none;transition:.25s;z-index:30;max-width:90vw;text-align:center}
 #syncToast.show{opacity:1;transform:translateX(-50%) translateY(0)}
 ol.steps{padding-left:20px;font-size:13px;line-height:1.75;margin:8px 0}
@@ -147,8 +156,8 @@ ol.steps li{margin-bottom:4px}
     <span class="tag" id="homeStatusTag">観察中</span>
   </div>
   <div class="statrow" style="margin-top:14px">
-    <div class="stat"><span class="muted">最新の草丈（実測）</span><b id="homeHeight">— cm</b><small id="homeHeightDiff">記録待ち</small></div>
-    <div class="stat amber"><span class="muted">今日の理論値（目安）</span><b id="homeTheory">— cm</b><small id="homeTheoryNote">標準曲線より</small></div>
+    <div class="stat own"><span class="muted">最新の草丈（実測）</span><b id="homeHeight">— cm</b><small id="homeHeightDiff">記録待ち</small></div>
+    <div class="stat ref"><span class="muted">今日の理論値（目安）</span><b id="homeTheory">— cm</b><small id="homeTheoryNote">標準曲線より</small></div>
   </div>
   <div class="statrow" style="margin-top:10px">
     <div class="stat"><span class="muted">観察記録</span><b id="homeCount">0 件</b></div>
@@ -206,14 +215,14 @@ ol.steps li{margin-bottom:4px}
     <label><input type="checkbox" id="showForecast" checked>14日先まで予測</label>
   </div>
   <div class="legend">
-    <span><i class="dot" style="background:var(--green)"></i>実測値</span>
-    <span><i class="dash"></i>理論値</span>
+    <span><i class="dot" style="background:var(--own)"></i>実測値（自分）</span>
+    <span><i class="dash"></i>理論値（点線）</span>
     <span><i class="band"></i>標準範囲 (±15%)</span>
   </div>
   <canvas id="chart" width="680" height="300"></canvas>
   <div class="statrow3" style="margin-top:10px">
-    <div class="stat"><span class="muted">最新の実測</span><b id="anActual">—</b><small id="anActualDay"></small></div>
-    <div class="stat amber"><span class="muted">同日の理論値</span><b id="anTheory">—</b><small id="anDiff"></small></div>
+    <div class="stat own"><span class="muted">最新の実測</span><b id="anActual">—</b><small id="anActualDay"></small></div>
+    <div class="stat ref"><span class="muted">同日の理論値</span><b id="anTheory">—</b><small id="anDiff"></small></div>
     <div class="stat"><span class="muted">14日後の予測</span><b id="anForecast">—</b><small id="anForecastDay"></small></div>
   </div>
   <div id="analysisSummary" class="info" style="margin-top:10px"></div>
@@ -1137,7 +1146,7 @@ function niceScale(raw){
   return {max:Math.max(step,Math.ceil(raw/step)*step),step};
 }
 function emptyMsg(ctx,W,H,text){
-  ctx.fillStyle='#66756c';ctx.font='12px sans-serif';ctx.textAlign='center';
+  ctx.fillStyle='#4d5b53';ctx.font='12px sans-serif';ctx.textAlign='center';
   ctx.fillText(text,W/2,H/2);
 }
 // layers: {type:'band',upper:[[d,v]],lower:[[d,v]],fill} / {type:'line',pts:[[d,v]],color,width,dash,alpha,dots,label}
@@ -1157,7 +1166,7 @@ function drawLineChart(c,opt){
   const plotW=W-pad.l-pad.r,plotH=H-pad.t-pad.b;
   const xOf=d=>pad.l+(d/xMax)*plotW;
   const yOf=v=>pad.t+plotH-(Math.max(0,Math.min(v,yMax))/yMax)*plotH;
-  ctx.strokeStyle='#dce7df';ctx.lineWidth=1;ctx.fillStyle='#66756c';ctx.font='11px sans-serif';
+  ctx.strokeStyle='#dce7df';ctx.lineWidth=1;ctx.fillStyle='#4d5b53';ctx.font='11px sans-serif';
   ctx.textAlign='right';
   for(let v=0;v<=yMax+1e-9;v+=ys.step){
     const y=yOf(v);
@@ -1171,7 +1180,7 @@ function drawLineChart(c,opt){
     ctx.beginPath();ctx.moveTo(x,pad.t);ctx.lineTo(x,pad.t+plotH);ctx.stroke();
     ctx.fillText(d+'日',x,H-14);
   }
-  ctx.fillStyle='#8a978f';ctx.font='10px sans-serif';ctx.textAlign='right';
+  ctx.fillStyle='#4d5b53';ctx.font='11px sans-serif';ctx.textAlign='right';
   ctx.fillText('種まきから',W-pad.r,H-2);
 
   opt.layers.forEach(L=>{
@@ -1230,13 +1239,13 @@ function drawGermChart(c,o){
   const yOf=v=>pad.t+plotH-(v/yMax)*plotH;
   const bw=Math.max(4,plotW/span*0.7);
   // grid
-  ctx.strokeStyle='#dce7df';ctx.lineWidth=1;ctx.fillStyle='#66756c';ctx.font='11px sans-serif';ctx.textAlign='right';
+  ctx.strokeStyle='#dce7df';ctx.lineWidth=1;ctx.fillStyle='#4d5b53';ctx.font='11px sans-serif';ctx.textAlign='right';
   for(let v=0;v<=yMax;v+=yStep){const y=yOf(v);ctx.beginPath();ctx.moveTo(pad.l,y);ctx.lineTo(W-pad.r,y);ctx.stroke();ctx.fillText(v,pad.l-6,y+4)}
   ctx.textAlign='left';ctx.fillText('人',4,pad.t-8);
   // spread
   const st=o.values.length?summarize(o.values):null;
   if(st&&o.spread==='sd'&&st.n>=2){
-    ctx.fillStyle='rgba(37,99,235,.13)';
+    ctx.fillStyle='rgba(213,94,0,.14)';
     const x1=xc(st.mean-st.sd),x2=xc(st.mean+st.sd);
     ctx.fillRect(Math.max(pad.l,x1),pad.t,Math.min(W-pad.r,x2)-Math.max(pad.l,x1),plotH);
   }
@@ -1247,32 +1256,32 @@ function drawGermChart(c,o){
     const n=counts.get(d)||0;
     const isOwn=o.own!=null&&d===o.own;
     if(n){
-      ctx.fillStyle=isOwn&&o.showOwn?'#246b45':'#a9c7b3';
+      ctx.fillStyle=isOwn&&o.showOwn?'#0072b2':'#7d8c84';
       ctx.fillRect(xc(d)-bw/2,yOf(n),bw,plotH-(yOf(n)-pad.t));
     }
-    if((d-lo)%labelEvery===0){ctx.fillStyle='#66756c';ctx.font='11px sans-serif';ctx.fillText(d+'日',xc(d),H-14)}
+    if((d-lo)%labelEvery===0){ctx.fillStyle='#4d5b53';ctx.font='11px sans-serif';ctx.fillText(d+'日',xc(d),H-14)}
   }
   if(st&&o.spread==='range'&&st.n>=2){
     const y=pad.t-12;
-    ctx.strokeStyle='#2563eb';ctx.lineWidth=2;
+    ctx.strokeStyle='#d55e00';ctx.lineWidth=2.5;
     ctx.beginPath();ctx.moveTo(xc(st.min),y);ctx.lineTo(xc(st.max),y);ctx.stroke();
     [st.min,st.max].forEach(v=>{ctx.beginPath();ctx.moveTo(xc(v),y-5);ctx.lineTo(xc(v),y+5);ctx.stroke()});
   }
   if(st&&o.showMean){
-    ctx.save();ctx.strokeStyle='#2563eb';ctx.lineWidth=2.5;ctx.setLineDash([6,4]);
+    ctx.save();ctx.strokeStyle='#d55e00';ctx.lineWidth=2.5;ctx.setLineDash([7,4]);
     ctx.beginPath();ctx.moveTo(xc(st.mean),pad.t);ctx.lineTo(xc(st.mean),pad.t+plotH);ctx.stroke();ctx.restore();
-    ctx.fillStyle='#1e3a8a';ctx.font='bold 11px sans-serif';ctx.textAlign=xc(st.mean)>W-80?'right':'left';
+    ctx.fillStyle='#a84a00';ctx.font='bold 12px sans-serif';ctx.textAlign=xc(st.mean)>W-80?'right':'left';
     ctx.fillText(`平均 ${fmt(st.mean)}日`,xc(st.mean)+(xc(st.mean)>W-80?-4:4),pad.t+12);
   }
   if(o.own!=null&&o.showOwn){
     const n=counts.get(o.own)||0;
     const x=xc(o.own),y=yOf(Math.max(n,0))-6;
-    ctx.fillStyle='#246b45';
+    ctx.fillStyle='#0072b2';
     ctx.beginPath();ctx.moveTo(x,y);ctx.lineTo(x-6,y-9);ctx.lineTo(x+6,y-9);ctx.closePath();ctx.fill();
     ctx.font='bold 11px sans-serif';ctx.textAlign='center';
     ctx.fillText(o.ownLabel||'自分',x,y-12);
   }
-  ctx.fillStyle='#8a978f';ctx.font='10px sans-serif';ctx.textAlign='right';
+  ctx.fillStyle='#4d5b53';ctx.font='11px sans-serif';ctx.textAlign='right';
   ctx.fillText('種まきから発芽まで',W-pad.r,H-2);
 }
 
@@ -1283,7 +1292,7 @@ function legendHTML(items){
       i.k==='band'?'<i class="band blue"></i>':
       i.k==='thin'?'<i class="thin"></i>':
       i.k==='mean'?'<i class="solid"></i>':
-      i.k==='meanDash'?'<i class="dash" style="border-top-color:var(--blue)"></i>':'';
+      i.k==='meanDash'?'<i class="dash"></i>':'';
     return `<span>${icon}${i.t}</span>`;
   }).join('');
 }
@@ -1300,17 +1309,17 @@ function compareView(o){
     const own=o.own?germDaysOf(o.own):null;
     drawGermChart(o.canvas,{values:vals,own,showOwn:o.showOwn,showMean:o.showMean,spread:o.spread,ownLabel:ownName,
       empty:o.classMps.length?'クラスの発芽日の記録がまだありません':'クラスのデータがありません'});
-    const leg=[{k:'bar',c:'#a9c7b3',t:'クラスの人数'}];
-    if(o.showOwn&&o.own)leg.unshift({k:'bar',c:'#246b45',t:ownName});
-    if(o.showMean)leg.push({k:'meanDash',t:'クラス平均'});
+    const leg=[{k:'bar',c:'#7d8c84',t:'クラスの人数'}];
+    if(o.showOwn&&o.own)leg.unshift({k:'bar',c:'#0072b2',t:ownName+'（▼）'});
+    if(o.showMean)leg.push({k:'meanDash',t:'クラス平均（点線）'});
     if(o.spread==='range')leg.push({k:'mean',t:'最小〜最大'});
     if(o.spread==='sd')leg.push({k:'band',t:'平均±標準偏差'});
     o.legend.innerHTML=legendHTML(leg);
     const st=summarize(vals);
     o.stats.innerHTML=
-      statBox('',ownName,own!=null?own+' 日':'—',own!=null?'種まき→発芽':(o.own?'発芽日が未記録':''))+
-      statBox('blue','クラス平均',st?fmt(st.mean)+' 日':'—',st?`${st.n}人が発芽`:'' )+
-      statBox('blue',o.spread==='sd'?'標準偏差':'範囲',!st?'—':o.spread==='sd'?fmt(st.sd)+' 日':`${st.min}〜${st.max} 日`,notYet?`まだ発芽していない：${notYet}人`:'');
+      statBox('own',ownName,own!=null?own+' 日':'—',own!=null?'種まき→発芽':(o.own?'発芽日が未記録':''))+
+      statBox('ref','クラス平均',st?fmt(st.mean)+' 日':'—',st?`${st.n}人が発芽`:'' )+
+      statBox('ref',o.spread==='sd'?'標準偏差':'範囲',!st?'—':o.spread==='sd'?fmt(st.sd)+' 日':`${st.min}〜${st.max} 日`,notYet?`まだ発芽していない：${notYet}人`:'');
     let s='';
     if(!st){s='クラスの発芽日の記録がまだありません。'}
     else{
@@ -1332,7 +1341,7 @@ function compareView(o){
   if(o.showAll){
     o.classMps.filter(mp=>!o.isOthers||o.isOthers(mp)).forEach(mp=>{
       const p=pointsOf(mp,metric);
-      if(p.length)layers.push({type:'line',pts:p.map(x=>[x.d,x.v]),color:'#7c8b83',width:1.2,alpha:.45});
+      if(p.length)layers.push({type:'line',pts:p.map(x=>[x.d,x.v]),color:'#6b7770',width:1.2,alpha:.5});
     });
   }
   const days=[...cs.per.keys()].sort((a,b)=>a-b);
@@ -1340,25 +1349,25 @@ function compareView(o){
   if(o.spread!=='none'){
     segs.forEach(seg=>{
       if(o.spread==='range'){
-        layers.push({type:'band',fill:'rgba(37,99,235,.14)',upper:seg.map(d=>[d,cs.per.get(d).max]),lower:seg.map(d=>[d,cs.per.get(d).min])});
+        layers.push({type:'band',fill:'rgba(213,94,0,.14)',upper:seg.map(d=>[d,cs.per.get(d).max]),lower:seg.map(d=>[d,cs.per.get(d).min])});
       }else{
         const ok=seg.filter(d=>cs.per.get(d).n>=3);
-        contiguous(ok).forEach(s2=>layers.push({type:'band',fill:'rgba(37,99,235,.14)',upper:s2.map(d=>{const x=cs.per.get(d);return [d,x.mean+x.sd]}),lower:s2.map(d=>{const x=cs.per.get(d);return [d,Math.max(0,x.mean-x.sd)]})}));
+        contiguous(ok).forEach(s2=>layers.push({type:'band',fill:'rgba(213,94,0,.14)',upper:s2.map(d=>{const x=cs.per.get(d);return [d,x.mean+x.sd]}),lower:s2.map(d=>{const x=cs.per.get(d);return [d,Math.max(0,x.mean-x.sd)]})}));
       }
     });
   }
   if(o.showMean){
-    segs.forEach(seg=>layers.push({type:'line',pts:seg.map(d=>[d,cs.per.get(d).mean]),color:'#2563eb',width:2.5}));
+    segs.forEach(seg=>layers.push({type:'line',pts:seg.map(d=>[d,cs.per.get(d).mean]),color:'#d55e00',width:2.5,dash:[8,5]}));
   }
   const ownPts=o.own?pointsOf(o.own,metric):[];
   if(o.showOwn&&ownPts.length){
     const last=ownPts[ownPts.length-1];
-    layers.push({type:'line',pts:ownPts.map(x=>[x.d,x.v]),color:'#246b45',width:3,dots:4.5,label:`${fmtSmart(last.v)}${unit}`});
+    layers.push({type:'line',pts:ownPts.map(x=>[x.d,x.v]),color:'#0072b2',width:3,dots:4.5,label:`${fmtSmart(last.v)}${unit}`});
   }
   drawLineChart(o.canvas,{unit,layers,empty:o.classMps.length||ownPts.length?`${M.label}の記録がまだありません`:'クラスのデータがありません'});
   const leg=[];
-  if(o.showOwn&&o.own)leg.push({k:'dot',c:'#246b45',t:ownName});
-  if(o.showMean)leg.push({k:'mean',t:'クラス平均'});
+  if(o.showOwn&&o.own)leg.push({k:'dot',c:'#0072b2',t:ownName+'（実線と点）'});
+  if(o.showMean)leg.push({k:'meanDash',t:'クラス平均（点線）'});
   if(o.spread==='range')leg.push({k:'band',t:'最小〜最大の範囲'});
   if(o.spread==='sd')leg.push({k:'band',t:'平均±標準偏差'});
   if(o.showAll)leg.push({k:'thin',t:o.ownName?'ほかの児童':'クラスのみんな'});
@@ -1371,9 +1380,9 @@ function compareView(o){
   let classRef=refDay;
   if(!cst&&days.length&&refDay==null){classRef=days[days.length-1];cst=cs.per.get(classRef)}
   o.stats.innerHTML=
-    statBox('',ownName,ownVal!=null?`${fmtSmart(ownVal)} ${unit}`:'—',ownVal!=null?`${refDay}日目の記録`:(o.own?'記録なし':''))+
-    statBox('blue','クラス平均',cst?`${fmt(cst.mean)} ${unit}`:'—',cst?`${classRef}日目・${cst.n}人`:'')+
-    statBox('blue',o.spread==='sd'?'標準偏差':'範囲',!cst?'—':o.spread==='sd'?`${fmt(cst.sd)} ${unit}`:`${fmtSmart(+cst.min.toFixed(1))}〜${fmtSmart(+cst.max.toFixed(1))}`,cst&&o.spread!=='sd'?unit:'');
+    statBox('own',ownName,ownVal!=null?`${fmtSmart(ownVal)} ${unit}`:'—',ownVal!=null?`${refDay}日目の記録`:(o.own?'記録なし':''))+
+    statBox('ref','クラス平均',cst?`${fmt(cst.mean)} ${unit}`:'—',cst?`${classRef}日目・${cst.n}人`:'')+
+    statBox('ref',o.spread==='sd'?'標準偏差':'範囲',!cst?'—':o.spread==='sd'?`${fmt(cst.sd)} ${unit}`:`${fmtSmart(+cst.min.toFixed(1))}〜${fmtSmart(+cst.max.toFixed(1))}`,cst&&o.spread!=='sd'?unit:'');
   let s='';
   if(!cs.N){s=`クラスの${M.label}の記録がまだありません。`}
   else if(ownVal!=null&&!cst){s=`${esc(ownName)}の最新の記録（${refDay}日目）と同じ日数のクラスの記録が足りないため、平均とくらべられません。グラフで線の形をくらべてみましょう。`}
@@ -1628,7 +1637,7 @@ function renderAnalysis(){
 
   ctx.strokeStyle='#dce7df';
   ctx.lineWidth=1;
-  ctx.fillStyle='#66756c';
+  ctx.fillStyle='#4d5b53';
   ctx.font='11px sans-serif';
   ctx.textAlign='right';
   const yTicks=4;
@@ -1651,7 +1660,7 @@ function renderAnalysis(){
   }
 
   if(showTheory&&showBand){
-    ctx.fillStyle='rgba(217, 119, 6, 0.13)';
+    ctx.fillStyle='rgba(213,94,0,.14)';
     ctx.beginPath();
     for(let d=0;d<=maxDay;d++){
       const x=xOf(d),y=yOf(Math.min(yMax,calcTheory(meta,d,currentMetric)*1.15));
@@ -1667,7 +1676,7 @@ function renderAnalysis(){
 
   if(showTheory){
     ctx.save();
-    ctx.strokeStyle='#d97706';
+    ctx.strokeStyle='#d55e00';
     ctx.lineWidth=2.5;
     ctx.setLineDash([6,4]);
     ctx.beginPath();
@@ -1680,7 +1689,7 @@ function renderAnalysis(){
   }
 
   if(rs.length){
-    ctx.strokeStyle='#246b45';
+    ctx.strokeStyle='#0072b2';
     ctx.lineWidth=3;
     ctx.beginPath();
     rs.forEach((r,i)=>{
@@ -1691,7 +1700,7 @@ function renderAnalysis(){
 
     rs.forEach((r,i)=>{
       const x=xOf(r.day),y=yOf(r.val);
-      ctx.fillStyle='#246b45';
+      ctx.fillStyle='#0072b2';
       ctx.beginPath();ctx.arc(x,y,5,0,Math.PI*2);ctx.fill();
       ctx.strokeStyle='#fff';ctx.lineWidth=1.5;ctx.stroke();
       if(i===rs.length-1){
@@ -1702,7 +1711,7 @@ function renderAnalysis(){
       }
     });
   }else{
-    ctx.fillStyle='#66756c';
+    ctx.fillStyle='#4d5b53';
     ctx.font='12px sans-serif';
     ctx.textAlign='center';
     ctx.fillText('実測を記録すると理論値との比較が表示されます',pad.l+plotW/2,pad.t+plotH/2);
