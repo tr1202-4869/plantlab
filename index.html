@@ -184,6 +184,7 @@ ol.steps li{margin-bottom:4px}
 <section id="observe" class="hidden">
 <h1>観察を記録する</h1>
 <div class="card">
+  <div id="editBanner" class="info hidden"><b id="editTitle"></b><br><button class="smallbtn ghost" id="editCancel" type="button" style="margin-top:6px">直すのをやめる</button></div>
   <label>植物</label><select id="plantSelect"></select>
   <label>観察日</label><input id="date" type="date">
   <div id="observeTheoryHint" class="info" style="margin-top:10px"></div>
@@ -224,6 +225,7 @@ ol.steps li{margin-bottom:4px}
   </div>
   <label>写真</label><input id="photo" type="file" accept="image/*" capture="environment">
   <img id="photoPreview" class="preview hidden" alt="写真プレビュー">
+  <label class="checkline hidden" id="photoRemoveRow"><input type="checkbox" id="photoRemove"><span>この記録の写真をはずす（先生のドライブからも消えます）</span></label>
   <label>気づいたこと・メモ</label><textarea id="notes" placeholder="葉の色、土の乾き具合、気づいた変化など"></textarea>
   <button class="primary" id="save">記録を保存する</button>
 </div>
@@ -587,7 +589,7 @@ const CLASS_NAME  = '3年2組';                  // クラス名（児童の名�
 const CLASS_KEY   = 'ここに児童用の合言葉';     // 参加リンクで児童の端末に入る
 const TEACHER_KEY = 'ここに先生用の長い合言葉'; // 児童には教えない
 
-// ここから下は書きかえなくてよい（2026-12 版：先生コメント・写真・記録の復元・天気メモ・実の数・糖度・花の数・追肥・仕立て方・品種・元肥・観察の項目）
+// ここから下は書きかえなくてよい（2026-12 版：先生コメント・写真・記録の復元・天気メモ・実の数・糖度・花の数・追肥・仕立て方・品種・元肥・観察の項目・記録の取り消し・番号の重なり対策）
 const RAW = '提出';
 const VIEW = '記録一覧';
 const COMMENT = 'コメント';
@@ -638,8 +640,25 @@ function submit_(body) {
   const i = rowsOf_(sh, 1).findIndex(r => String(r[0]) === String(s.uid));
   if (i >= 0) sh.getRange(i + 2, 1, 1, row.length).setValues([row]);
   else sh.appendRow(row);
+  // 児童が消した記録・はずした写真は、ドライブからも消す（ゴミ箱に入る）
+  const drop = (Array.isArray(s.dropPhotos) ? s.dropPhotos : []).map(String).filter(x => ID_RE.test(x)).slice(-300);
+  if (drop.length && ID_RE.test(String(s.uid))) dropPhotos_(String(s.uid), drop);
   rebuildView_();
   return out_({ ok: true });
+}
+
+function dropPhotos_(uid, rids) {
+  const sh = SpreadsheetApp.getActive().getSheetByName(PHOTO);
+  if (!sh) return;
+  const set = {};
+  rids.forEach(r => { set[r] = true; });
+  const rows = rowsOf_(sh, 7);
+  for (let i = rows.length - 1; i >= 0; i--) {
+    if (String(rows[i][0]) === uid && set[String(rows[i][2])]) {
+      try { DriveApp.getFileById(String(rows[i][5])).setTrashed(true); } catch (err) {}
+      sh.deleteRow(i + 2);
+    }
+  }
 }
 
 // 児童の写真（小さくしたJPEG）を先生のGoogleドライブに入れる
@@ -697,19 +716,28 @@ function comment_(b) {
 }
 
 // 先生：記録をもどすためのコード（6けた・1回だけ・24時間）を出す
+// （先生画面でえらんだ児童の uid に結びつける。同じ出席番号の児童がいても、ほかの子の記録はわたらない）
 function restoreCode_(b) {
   if (b.key !== TEACHER_KEY) return out_({ ok: false, error: 'key' });
   const num = Math.round(Number(b.number));
   if (!(num >= 1 && num <= 99)) return out_({ ok: false, error: 'format' });
-  if (!readRaw_().some(x => Number(x.s.number) === num)) return out_({ ok: false, error: 'none' });
+  const uid = ID_RE.test(String(b.uid || '')) ? String(b.uid) : '';
+  const raw = readRaw_();
+  if (uid ? !raw.some(x => x.uid === uid) : !raw.some(x => Number(x.s.number) === num)) return out_({ ok: false, error: 'none' });
   const code = String(Math.floor(Math.random() * 900000) + 100000);
   const exp = Date.now() + RESTORE_HOURS * 3600000;
-  const sh = sheet_(RESTORE, ['出席番号', 'コード', '期限', 'まちがえた回数']);
-  const row = [String(num), code, String(exp), 0];
-  const i = rowsOf_(sh, 4).findIndex(r => String(r[0]) === String(num));
-  if (i >= 0) sh.getRange(i + 2, 1, 1, 4).setValues([row]);
+  const sh = restoreSheet_();
+  const row = [String(num), code, String(exp), 0, uid];
+  const i = rowsOf_(sh, 5).findIndex(r => uid ? String(r[4]) === uid : (String(r[0]) === String(num) && !String(r[4])));
+  if (i >= 0) sh.getRange(i + 2, 1, 1, 5).setValues([row]);
   else sh.appendRow(row);
   return out_({ ok: true, code: code, expires: new Date(exp).toISOString() });
+}
+
+function restoreSheet_() {
+  const sh = sheet_(RESTORE, ['出席番号', 'コード', '期限', 'まちがえた回数', 'uid']);
+  if (!String(sh.getRange(1, 5).getValue())) sh.getRange(1, 5).setValue('uid');
+  return sh;
 }
 
 // 児童：先生にもらったコードで、自分の記録をもどす
@@ -718,25 +746,35 @@ function restore_(b) {
   const num = Math.round(Number(b.number));
   if (!(num >= 1 && num <= 99)) return out_({ ok: false, error: 'format' });
   const code = String(b.code || '').replace(/\s/g, '');
-  const sh = sheet_(RESTORE, ['出席番号', 'コード', '期限', 'まちがえた回数']);
-  const rows = rowsOf_(sh, 4);
-  const i = rows.findIndex(r => String(r[0]) === String(num));
-  if (i < 0) return out_({ ok: false, error: 'code' });
-  if (Date.now() > Number(rows[i][2])) { sh.deleteRow(i + 2); return out_({ ok: false, error: 'code' }); }
-  if (!code || String(rows[i][1]) !== code) {
-    const n = (Number(rows[i][3]) || 0) + 1;
-    if (n >= RESTORE_TRIES) sh.deleteRow(i + 2);
-    else sh.getRange(i + 2, 4).setValue(n);
+  const sh = restoreSheet_();
+  const all = rowsOf_(sh, 5).map((r, k) => ({ r: r, row: k + 2 })).filter(x => String(x.r[0]) === String(num));
+  if (!all.length) return out_({ ok: false, error: 'code' });
+  const now = Date.now();
+  const hit = all.find(x => now <= Number(x.r[2]) && code && String(x.r[1]) === code);
+  if (!hit) {
+    // まちがえたら、この出席番号のコードすべてに1回と数える（下の行から消す）
+    all.slice().reverse().forEach(x => {
+      const n = (Number(x.r[3]) || 0) + 1;
+      if (now > Number(x.r[2]) || n >= RESTORE_TRIES) sh.deleteRow(x.row);
+      else sh.getRange(x.row, 4).setValue(n);
+    });
     return out_({ ok: false, error: 'code' });
   }
-  sh.deleteRow(i + 2); // 1回使ったら消える
-  const mine = readRaw_().filter(x => Number(x.s.number) === num);
-  if (!mine.length) return out_({ ok: false, error: 'none' });
-  const count = x => (x.s.plants || []).reduce((n, pl) => n + (pl.records || []).length, 0);
-  mine.sort((a, c) => count(c) - count(a) || String(c.s.exportedAt || '').localeCompare(String(a.s.exportedAt || '')));
-  const best = mine[0];
-  // この端末が新しく送った、同じ出席番号の行は消す（もどしたあとは元の行に送る）
+  sh.deleteRow(hit.row); // 1回使ったら消える
   const cur = String(b.uid || '');
+  const target = String(hit.r[4] || '');
+  let best;
+  if (target) {
+    best = readRaw_().find(x => x.uid === target);
+  } else {
+    // 前の版のコード：同じ出席番号の行のうち、この端末のものではない、記録のいちばん多い行
+    const mine = readRaw_().filter(x => Number(x.s.number) === num && x.uid !== cur);
+    const count = x => (x.s.plants || []).reduce((n, pl) => n + (pl.records || []).length, 0);
+    mine.sort((a, c) => count(c) - count(a) || String(c.s.exportedAt || '').localeCompare(String(a.s.exportedAt || '')));
+    best = mine[0];
+  }
+  if (!best) return out_({ ok: false, error: 'none' });
+  // この端末が新しく送った、同じ出席番号の行は消す（もどしたあとは元の行に送る）
   if (cur && cur !== best.uid) {
     const dup = readRaw_().find(x => x.uid === cur && Number(x.s.number) === num);
     if (dup) { rawSheet_().deleteRow(dup.row); rebuildView_(); }
@@ -1167,20 +1205,23 @@ if(!Array.isArray(data.thoughts))data.thoughts=[];
 if(!tdata.comments||typeof tdata.comments!=='object')tdata.comments={};
 if(!tdata.photos||typeof tdata.photos!=='object')tdata.photos={};
 tdata.sync=Object.assign({url:'',classKey:'',teacherKey:'',lastPull:0},tdata.sync||{});
+{const st={};Object.values(tdata.students||{}).forEach(s=>{if(s&&typeof s==='object'){const k=(s.uid&&/^[A-Za-z0-9_-]{1,60}$/.test(String(s.uid)))?'u_'+s.uid:'n_'+(Number(s.number)||0);st[k]=s}});tdata.students=st}
 
 let photoData='';
 let currentMetric='height'; // 'height' | 'leaves'
 let cmpMetric='germ';
 let tMetric='germ';
-let tSelected=''; // 先生画面で選んだ児童（出席番号）
+let tSelected=''; // 先生画面で選んだ児童（sKey）
 let tShowAll=false;
 const PHOTO_MAX=960,PHOTO_Q=0.72;
+const THUMB_MAX=360,THUMB_Q=0.6;   // 先生に届いたあと端末に残す写真の大きさ
+const LOCAL_MAX=640,LOCAL_Q=0.65;  // 先生とつながっていない端末で残す写真の大きさ
 function isImg(v){return typeof v==='string'&&/^data:image\/(?:jpeg|png|webp|gif);base64,[A-Za-z0-9+\/=]+$/.test(v)}
 // 写真を小さなJPEGにする（長い辺を max ピクセルまで）
-function shrinkImage(src,max,q){
+function shrinkImage(src,max,q,force){
   return new Promise(res=>{
     if(typeof src!=='string'||!src.startsWith('data:image/')){res(null);return}
-    if(src.startsWith('data:image/jpeg')&&src.length<350000){res(src);return}
+    if(!force&&src.startsWith('data:image/jpeg')&&src.length<350000){res(src);return}
     let img;
     try{img=new Image()}catch(e){res(null);return}
     img.onload=()=>{
@@ -1260,11 +1301,26 @@ function fmtSmart(v){return Number.isFinite(v)?(Number.isInteger(v)?String(v):v.
 function esc(s){return String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))}
 function signed(v,d=1){return (v>=0?'+':'')+fmt(v,d)}
 
-function saveLocal(){
-  try{localStorage.setItem(KEY,JSON.stringify(data))}
-  catch(e){alert('保存容量がいっぱいの可能性があります。写真のサイズを小さくしてお試しください。')}
+var lastFullAlert=0;
+var FULL_MSG='この端末の保存場所がいっぱいで、保存できませんでした。先生にも送っていません。写真をつけずに保存するか、先生に相談してください。';
+// 保存場所がたりないとき：先生のドライブに届いている写真を、端末からはずす（写真はドライブに残る）
+function freeSpace(){
+  let n=0;
+  data.records.forEach(r=>{if(r.photo&&r.photoSent===true){r.photo='';r.photoDrive=true;n++}});
+  return n;
 }
-function persist(){saveLocal();scheduleSync()}
+// 保存できたら true。quiet のときはお知らせを出さない（よぶ側が出す）
+function saveLocal(quiet){
+  try{localStorage.setItem(KEY,JSON.stringify(data));return true}
+  catch(e){
+    if(freeSpace()){
+      try{localStorage.setItem(KEY,JSON.stringify(data));toast('保存場所をあけるため、先生に届いている写真を端末からはずしました（写真は「写真を見る」で見られます）');return true}catch(e2){}
+    }
+    if(!quiet&&Date.now()-lastFullAlert>60000){lastFullAlert=Date.now();alert(FULL_MSG)}
+    return false;
+  }
+}
+function persist(){if(saveLocal())scheduleSync()}
 function tpersist(){
   try{localStorage.setItem(TKEY,JSON.stringify(tdata))}
   catch(e){alert('保存容量がいっぱいの可能性があります。')}
@@ -2109,8 +2165,12 @@ function renderHistory(p,meta){
       const lDiff=r.leaves!==''?Number(r.leaves)-thL:null;
       const hInfo=hDiff!==null?` <span class="muted">（理論 ${fmt(thH)} / 差 ${hDiff>=0?'+':''}${fmt(hDiff)}）</span>`:'';
       const lInfo=lDiff!==null?` <span class="muted">（理論 ${fmt(thL,0)} / 差 ${lDiff>=0?'+':''}${fmt(lDiff,0)}）</span>`:'';
-      return `<div class="record"><b>${r.date}</b>（栽培 ${day}日目）${wxText(r)?` <span class="wx">${esc(wxText(r))}</span>`:''}<br>草丈 ${r.height||'—'} cm${hInfo}<br>葉 ${r.leaves||'—'} 枚${lInfo}${r.stem?` ／ 茎 ${r.stem} mm`:''}${extraText(r)?` ／ ${esc(extraText(r))}`:''}<br>${esc(r.condition)}<br>${esc(r.notes)}${isImg(r.photo)?`<img class="preview" src="${esc(r.photo)}" alt="観察写真">`:''}${commentHtml(r)}</div>`;
+      return `<div class="record"><b>${r.date}</b>（栽培 ${day}日目）${wxText(r)?` <span class="wx">${esc(wxText(r))}</span>`:''}<br>草丈 ${r.height||'—'} cm${hInfo}<br>葉 ${r.leaves||'—'} 枚${lInfo}${r.stem?` ／ 茎 ${r.stem} mm`:''}${extraText(r)?` ／ ${esc(extraText(r))}`:''}<br>${esc(r.condition)}<br>${esc(r.notes)}${isImg(r.photo)?`<img class="preview" src="${esc(r.photo)}" alt="観察写真">`:(r.photoId&&ID_RE.test(r.photoId)&&syncReady()?`<br><button class="smallbtn ghost" data-my-photo="${esc(r.photoId)}">📷 写真を見る（先生のドライブから）</button><img class="preview hidden" data-my-photo-img="${esc(r.photoId)}" alt="観察写真">`:'')}${commentHtml(r)}
+        <div class="btnrow" style="margin-top:6px"><button class="smallbtn ghost" data-rec-edit="${esc(String(r.id))}">直す</button><button class="smallbtn ghost" data-rec-del="${esc(String(r.id))}">消す</button></div></div>`;
     }).join('')||'記録はまだありません。';
+  $('history').querySelectorAll('[data-rec-edit]').forEach(b=>b.onclick=()=>startEdit(b.dataset.recEdit));
+  $('history').querySelectorAll('[data-rec-del]').forEach(b=>b.onclick=()=>deleteRecord(b.dataset.recDel));
+  $('history').querySelectorAll('[data-my-photo]').forEach(b=>b.onclick=()=>showMyPhoto(b));
 }
 
 function renderThinkRef(){
@@ -2267,6 +2327,7 @@ function go(page){
   if(page==='analysis'){renderAnalysis();pullMine(false)}
   if(page==='home')pullMine(false);
   if(page==='observe')updateObserveHint();
+  if(page!=='observe'&&editingId)endEdit();
   if(page==='think')renderThinkRef();
   if(page==='plants')renderFieldForm();
   if(page==='compare'){renderCompare();if(syncReady()&&Date.now()-(data.sync.lastClassPull||0)>180000)pullClass(false)}
@@ -2370,6 +2431,7 @@ function buildSubmission(){
   const withNotes=data.profile.shareNotes!==false;
   return {
     type:'plantlab-student',version:1,uid:myUid,
+    ...(Array.isArray(data.photoDrop)&&data.photoDrop.length?{dropPhotos:data.photoDrop.filter(x=>ID_RE.test(x)).slice(-300)}:{}),
     ...(hasFields(data.fields)?{fields:cleanFields(data.fields)}:{}),
     className:data.profile.className||'',number:Number(data.profile.number)||0,nickname:data.profile.nickname||'',
     exportedAt:new Date().toISOString(),
@@ -2436,12 +2498,18 @@ function genSampleStudents(spec,sowDate,horizon,startNum,seed){
 
 // ---------- 先生画面 ----------
 function weakHash(s){let h1=5381,h2=52711;for(const ch of String(s)){const c=ch.codePointAt(0);h1=Math.imul(h1,33)^c;h2=Math.imul(h2,31)^c}return 'h'+(h1>>>0).toString(36)+(h2>>>0).toString(36)}
-function studentsSorted(){return Object.values(tdata.students).sort((a,b)=>a.number-b.number)}
+function studentsSorted(){return Object.values(tdata.students).sort((a,b)=>a.number-b.number||String(a.uid||'').localeCompare(String(b.uid||'')))}
+// 先生画面では、出席番号ではなく端末ごとの番号（uid）で児童を分ける。同じ出席番号の児童が2人いても両方見える
+function sKey(s){return s&&ID_RE.test(String(s.uid||''))?'u_'+s.uid:'n_'+(Number(s&&s.number)||0)}
+function dupNumbers(){
+  const c={};studentsSorted().forEach(s=>{if(!s.sample&&s.number)c[s.number]=(c[s.number]||0)+1});
+  return Object.keys(c).filter(n=>c[n]>1).map(Number).sort((a,b)=>a-b);
+}
 function sLabel(s){return `${s.number}番${s.nickname?' '+s.nickname:''}`}
 function teacherMps(group){
   const out=[];
   studentsSorted().forEach(s=>s.plants.forEach((pl,i)=>{
-    if(!group||group==='all'||pl.group===group)out.push({...pl,uid:s.uid,id:s.number+'#'+i,num:s.number,label:sLabel(s)});
+    if(!group||group==='all'||pl.group===group)out.push({...pl,uid:s.uid,id:sKey(s)+'#'+i,num:s.number,label:sLabel(s)});
   }));
   return out;
 }
@@ -2483,6 +2551,7 @@ function flagsFor(s,pl,statsCache){
   return tags;
 }
 function renderTHome(){
+  const dups=dupNumbers();
   $('tHomeTitle').textContent=(tdata.className||'クラス')+'の様子';
   $('shPullRow').classList.toggle('hidden',!tSyncReady());
   fillGroupSelect($('tGroup'),true);
@@ -2510,7 +2579,7 @@ function renderTHome(){
     }).join('');
     if(isStale)stale++;
     if(isCare)care++;
-    rows.push(`<div class="record srow${tSelected===String(s.number)?' sel':''}" data-student="${s.number}"><div class="row"><b>${esc(sLabel(s))}</b>${s.sample?'<span class="tag gray">架空</span>':''}</div>${lines}</div>`);
+    rows.push(`<div class="record srow${tSelected===sKey(s)?' sel':''}" data-student="${esc(sKey(s))}" data-num="${s.number}"><div class="row"><b>${esc(sLabel(s))}</b>${dups.includes(s.number)?'<span class="tag amber">番号が重なっています</span>':''}${s.sample?'<span class="tag gray">架空</span>':''}</div>${lines}</div>`);
   });
   $('tsCount').textContent=rows.length+'人';
   $('tsGerm').textContent=plantN?`${germN}/${plantN}`:'—';
@@ -2518,7 +2587,7 @@ function renderTHome(){
   $('tsGermAvg').textContent=gs?`平均 ${fmt(gs.mean)}日`:'';
   $('tsStale').textContent=stale+'人';
   $('tsCare').textContent=care+'人';
-  $('tList').innerHTML=rows.join('')||'<span class="muted">この植物の記録はありません。</span>';
+  $('tList').innerHTML=(dups.length?`<div class="notice" style="margin-bottom:8px"><b>出席番号 ${dups.join('・')}番 が、2人以上います。</b>番号の打ちまちがいか、iPadを変えて記録しなおした可能性があります。それぞれの記録を見て、まちがえた${JD()}にアプリの出席番号を直してもらってください。iPadを変えたときは、新しいiPadで「記録をもどす」をすると1人にまとまります。</div>`:'')+(rows.join('')||'<span class="muted">この植物の記録はありません。</span>');
   document.querySelectorAll('[data-student]').forEach(el=>el.addEventListener('click',()=>{if(tSelected!==el.dataset.student)tShowAll=false;tSelected=el.dataset.student;renderTDetail();renderTHome()}));
   renderTDetail();
 }
@@ -2571,7 +2640,7 @@ function renderTDetail(){
     const pl=s.plants[0];
   if(pl){fillGroupSelect($('tgGroup'),false);$('tgGroup').value=pl.group}
     go('tGraph');
-    $('tgStudent').value=s.plants.length?String(s.number)+'#0':'';
+    $('tgStudent').value=s.plants.length?sKey(s)+'#0':'';
     renderTGraph();
   };
   $('tDetailDel').onclick=()=>{
@@ -2612,11 +2681,11 @@ async function tShowPhoto(btn){
 }
 async function tMakeRestoreCode(s){
   const msg=$('tRestoreMsg');
-  if(!confirm(`${sLabel(s)} の記録をもどすためのコードを出しますか？\nコードを知っている人は、この出席番号の記録をその端末に入れられます。本人にだけわたしてください。`))return;
+  if(!confirm(`${sLabel(s)} の記録をもどすためのコードを出しますか？\nコードを知っている人は、この${JD()}の記録をその端末に入れられます。本人にだけわたしてください。`))return;
   msg.textContent='コードを作っています…';
   try{
     const j=await syncFetch(tdata.sync.url,{method:'POST',headers:{'Content-Type':'text/plain;charset=utf-8'},
-      body:JSON.stringify({key:tdata.sync.teacherKey,action:'restoreCode',number:s.number})});
+      body:JSON.stringify({key:tdata.sync.teacherKey,action:'restoreCode',number:s.number,uid:s.uid||''})});
     const code=String(j.code||'');
     if(!/^\d{6}$/.test(code))throw new Error('コードが作れませんでした');
     msg.innerHTML=`<div class="codeshow">${esc(code)}</div>${esc(sLabel(s))} 用（${esc(fmtTime(j.expires))} まで・1回だけ）。${JD()}のアプリの「クラス比較」→「記録をもどす（iPadのデータが消えたとき）」に、出席番号といっしょに入れてもらってください。`;
@@ -2675,18 +2744,18 @@ function buildClassFile(){
       records:p.records.map(r=>({date:r.date,height:r.height,leaves:r.leaves,stem:r.stem,...xOf(r)}))}))}))};
 }
 function classFileName(){return `PlantLab_クラスデータ_${(tdata.className||'クラス').replace(/[\\/:*?"<>|\s]/g,'')}_${today()}.json`}
-function importSubmissions(objs){
+function importSubmissions(objs,fromSheet){
   let added=0,updated=0,kept=0;const errors=[],otherClass=[];
   objs.forEach(({obj,src})=>{
     try{
       const s=cleanSubmission(obj);
       if(!s.number)throw new Error('出席番号が入っていません');
-      const key=String(s.number);
+      const key=sKey(s);
       const prev=tdata.students[key];
       if(tdata.className&&s.className&&s.className!==tdata.className&&!s.sample)otherClass.push(`${src}（${s.className}）`);
       if(prev&&!prev.sample&&prev.exportedAt&&s.exportedAt&&prev.exportedAt>s.exportedAt){kept++;return}
       if(prev)updated++;else added++;
-      tdata.students[key]={...s,importedAt:new Date().toISOString()};
+      tdata.students[key]={...s,importedAt:new Date().toISOString(),...(fromSheet?{fromSheet:true}:{})};
     }catch(e){errors.push(`${src}：${e.message||'読みこめませんでした'}`)}
   });
   tpersist();
@@ -2756,7 +2825,7 @@ $('photo').addEventListener('change',e=>{
   if(!f){photoData='';$('photoPreview').classList.add('hidden');return}
   const reader=new FileReader();
   reader.onload=async()=>{
-    const small=await shrinkImage(reader.result,PHOTO_MAX,PHOTO_Q);
+    const small=syncReady()?await shrinkImage(reader.result,PHOTO_MAX,PHOTO_Q):await shrinkImage(reader.result,LOCAL_MAX,LOCAL_Q,true);
     photoData=small||reader.result;
     $('photoPreview').src=photoData;$('photoPreview').classList.remove('hidden');
   };
@@ -2778,6 +2847,67 @@ $('fieldSave').addEventListener('click',()=>{
   const n=activeCustom().length;
   $('fieldMsg').textContent=n?`観察の項目を ${n}つ保存しました。「記録する」に出ます。あとで名前を変えると、前に入れた数も新しい名前で表示されます。`:'足した項目はありません。';
 });
+// ---------- 記録を直す・消す（児童） ----------
+var editingId=null;
+function markDrop(rid){data.photoDrop=(data.photoDrop||[]).filter(x=>x!==rid).concat([rid]).slice(-300)}
+function unmarkDrop(rid){if(Array.isArray(data.photoDrop))data.photoDrop=data.photoDrop.filter(x=>x!==rid)}
+function clearObserveForm(){
+  ['height','leaves','stem',...EXTRA_KEYS,'notes','photo','temp','fertAmt'].forEach(id=>{if($(id))$(id).value=''});
+  $('germToday').checked=false;$('fertToday').checked=false;$('fertFields').classList.add('hidden');
+  $('weather').value='';photoData='';$('photoPreview').classList.add('hidden');
+  $('photoRemove').checked=false;$('photoRemoveRow').classList.add('hidden');
+}
+function endEdit(){
+  const was=!!editingId;
+  editingId=null;
+  $('editBanner').classList.add('hidden');$('save').textContent='記録を保存する';
+  if(was)clearObserveForm();
+}
+function startEdit(id){
+  const r=data.records.find(x=>String(x.id)===String(id));if(!r)return;
+  if(!data.plants.includes(r.plant)){alert('この記録の植物が見つかりません。');return}
+  go('observe');
+  clearObserveForm();
+  editingId=String(r.id);
+  $('plantSelect').value=r.plant;$('date').value=r.date;
+  updateObserveHint();
+  ['height','leaves','stem',...EXTRA_KEYS,'notes'].forEach(k=>{if($(k))$(k).value=r[k]??''});
+  $('temp').value=r.temp??'';
+  $('condition').value=r.condition||'元気';
+  $('weather').value=WEATHERS.includes(r.weather)?r.weather:'';
+  if(isFert(r)){$('fertToday').checked=true;$('fertFields').classList.remove('hidden');$('fertAmt').value=r.fertAmt||'';$('fertUnit').value=fUnit(r.fertUnit)}
+  if(isImg(r.photo)){$('photoPreview').src=r.photo;$('photoPreview').classList.remove('hidden')}
+  $('photoRemoveRow').classList.toggle('hidden',!(r.photo||r.photoSent||r.photoId));
+  $('editTitle').textContent=`${r.date} の「${r.plant}」の記録を直しています。直したら下の「直した記録を保存する」をおしてください。`;
+  $('editBanner').classList.remove('hidden');
+  $('save').textContent='直した記録を保存する';
+}
+function deleteRecord(id){
+  const r=data.records.find(x=>String(x.id)===String(id));if(!r)return;
+  const hadPhoto=!!(r.photo||r.photoSent||r.photoId);
+  if(!confirm(`${r.date} の「${r.plant}」の記録を消しますか？\n先生のシートからも消えます${hadPhoto?'。写真も先生のドライブから消えます':''}。消すと、もとにはもどせません。`))return;
+  const before=data.records.slice(),oldDrop=(data.photoDrop||[]).slice();
+  const rid=String(r.id);
+  data.records=data.records.filter(x=>x!==r);
+  if(hadPhoto)markDrop(rid);
+  if(!saveLocal(true)){data.records=before;data.photoDrop=oldDrop;alert(FULL_MSG);return}
+  if(editingId===rid)endEdit();
+  scheduleSync();render();
+  if(!$('analysis').classList.contains('hidden'))renderAnalysis();
+  toast(syncReady()?'記録を消しました。先生のシートからも消えます':'記録を消しました');
+}
+async function showMyPhoto(btn){
+  const id=btn.dataset.myPhoto;
+  const img=[...$('history').querySelectorAll('[data-my-photo-img]')].find(x=>x.dataset.myPhotoImg===id);
+  if(!img||!syncReady())return;
+  btn.disabled=true;btn.textContent='写真を読みこんでいます…';
+  try{
+    const p=await syncFetch(data.sync.url+'?mode=photo&key='+encodeURIComponent(data.sync.key)+'&me='+encodeURIComponent(myUid)+'&id='+encodeURIComponent(id),{method:'GET'});
+    if(!isImg(p.image))throw new Error('');
+    img.src=p.image;img.classList.remove('hidden');btn.classList.add('hidden');
+  }catch(e){btn.disabled=false;btn.textContent='📷 写真を読みこめませんでした（もう一度おす）'}
+}
+$('editCancel').addEventListener('click',()=>{endEdit();go('analysis')});
 $('fertToday').addEventListener('change',()=>$('fertFields').classList.toggle('hidden',!$('fertToday').checked));
 $('save').addEventListener('click',()=>{
   if(!$('date').value){alert('観察日を入力してください');return}
@@ -2798,15 +2928,22 @@ $('save').addEventListener('click',()=>{
     const raw=String($('fertAmt').value).trim();
     if(raw!==''){const n=Number(raw);if(!(Number.isFinite(n)&&n>0&&n<10000)){alert('追肥の量は0より大きい数で入れてください（例：10）。量がわからないときは空のままでかまいません。');return}fAmt=String(n)}
   }
+  const oldGerm=meta.germDate;
   if(germ){
     if(daysBetween(meta.startDate,d)<0){alert('観察日が種まき日より前です。日付を確かめてください。');return}
     if(meta.germDate&&meta.germDate!==d&&!confirm(`発芽日は ${meta.germDate} と記録されています。${d} に変えますか？`))return;
     meta.germDate=d;
   }
   const hasNum=$('height').value!==''||$('leaves').value!==''||$('stem').value!==''||EXTRA_KEYS.some(k=>xv[k]!=='')||fert;
-  if(hasNum||$('notes').value.trim()||photoData||!germ){
-    data.records.push({
-      id:Date.now(),
+  const before=data.records.slice(),oldDrop=(data.photoDrop||[]).slice();
+  const eIdx=editingId?data.records.findIndex(x=>String(x.id)===editingId):-1;
+  if(editingId&&eIdx<0){alert('直す記録が見つかりませんでした。');endEdit();return}
+  const old=eIdx>=0?data.records[eIdx]:null;
+  const keepPhoto=old&&!photoData&&!$('photoRemove').checked&&(old.photo||old.photoSent);
+  if(old&&!(hasNum||$('notes').value.trim()||photoData||keepPhoto)){alert('何も入っていません。この記録をなくすときは、「成長分析」の観察履歴にある「消す」を使ってください。');if(germ)meta.germDate=oldGerm;return}
+  if(old||hasNum||$('notes').value.trim()||photoData||!germ){
+    const rec={
+      id:old?old.id:Date.now(),
       plant:p,
       date:d,
       height:$('height').value,
@@ -2819,17 +2956,23 @@ $('save').addEventListener('click',()=>{
       temp:tempStr($('temp').value),
       notes:$('notes').value,
       photo:photoData
-    });
+    };
+    if(old){
+      const rid=String(old.id);
+      if(photoData){unmarkDrop(rid)}
+      else if($('photoRemove').checked){if(old.photo||old.photoSent||old.photoId)markDrop(rid)}
+      else{rec.photo=old.photo||'';['photoSent','photoId','photoDrive'].forEach(k=>{if(old[k]!==undefined)rec[k]=old[k]})}
+      data.records[eIdx]=rec;
+    }else data.records.push(rec);
   }
-  persist();
-  ['height','leaves','stem','fruits','brix','flowers','c1','c2','c3','notes','photo','temp','fertAmt'].forEach(id=>$(id).value='');
-  $('germToday').checked=false;
-  $('fertToday').checked=false;$('fertFields').classList.add('hidden');
-  photoData='';
-  $('photoPreview').classList.add('hidden');
+  if(!saveLocal(true)){data.records=before;data.photoDrop=oldDrop;meta.germDate=oldGerm;alert(FULL_MSG);return}
+  scheduleSync();
+  const wasEdit=!!old;
+  endEdit();
+  clearObserveForm();
   render();
-  alert(germ?`記録を保存しました（発芽まで ${daysBetween(meta.startDate,d)}日）`:fert?'観察記録を保存しました（追肥も記録しました）':'観察記録を保存しました');
-  go('home');
+  alert(wasEdit?'記録を直しました':germ?`記録を保存しました（発芽まで ${daysBetween(meta.startDate,d)}日）`:fert?'観察記録を保存しました（追肥も記録しました）':'観察記録を保存しました');
+  go(wasEdit?'analysis':'home');
 });
 
 $('addPlant').addEventListener('click',()=>{
@@ -3064,7 +3207,7 @@ $('tCsv').addEventListener('click',()=>{
 $('tSampleAdd').addEventListener('click',()=>{
   const sow=addDays(today(),-40);
   const studs=genSampleStudents([{preset:'asagao',count:24},{preset:'himawari',count:6}],sow,40,71,20261220);
-  studs.forEach(s=>{if(!tdata.students[String(s.number)]||tdata.students[String(s.number)].sample)tdata.students[String(s.number)]=cleanSubmission(s)});
+  studs.forEach(s=>{const c=cleanSubmission(s),k=sKey(c);if(Object.values(tdata.students).some(x=>!x.sample&&x.number===c.number))return;tdata.students[k]=c});
   tpersist();
   $('tImportMsg').textContent='架空データ（30人分）を入れました。「クラス一覧」「グラフ」で確かめられます。';
   alert('架空データを入れました');
@@ -3155,7 +3298,9 @@ async function sendPhotos(){
     try{
       await syncFetch(data.sync.url,{method:'POST',headers:{'Content-Type':'text/plain;charset=utf-8'},
         body:JSON.stringify({key:data.sync.key,action:'photo',uid:myUid,rid:String(r.id),date:r.date,plant:r.plant,image:img})});
-      r.photoSent=true;sent++;saveLocal();
+      r.photoSent=true;sent++;
+      {const th=await shrinkImage(r.photo,THUMB_MAX,THUMB_Q,true);if(th&&th.length<r.photo.length)r.photo=th}
+      saveLocal();
     }catch(e){
       if(e.code==='photo'){r.photoSent='skip';saveLocal();continue}
       if(e.code==='format')return {sent,old:true}; // 先生のスクリプトがまだ写真に対応していない
@@ -3216,8 +3361,14 @@ async function pullMine(force){
       if(!old||old.text!==text)fresh++;
     });
     data.comments=next;
-    const sentIds=new Set((Array.isArray(j.photos)?j.photos:[]).map(f=>String((f&&f.rid)||'')));
-    data.records.forEach(r=>{if(r.photo&&!r.photoSent&&sentIds.has(String(r.id)))r.photoSent=true});
+    const sentIds=new Map();
+    (Array.isArray(j.photos)?j.photos:[]).forEach(f=>{const rid=String((f&&f.rid)||''),id=String((f&&f.id)||'');if(ID_RE.test(rid))sentIds.set(rid,ID_RE.test(id)?id:'')});
+    data.records.forEach(r=>{
+      const id=sentIds.get(String(r.id));
+      if(id===undefined)return;
+      if(r.photo&&!r.photoSent)r.photoSent=true;
+      if(id&&r.photoSent===true)r.photoId=id;
+    });
     saveLocal();
     if(fresh)toast('先生からコメントが届きました');
     renderHome();
@@ -3226,10 +3377,17 @@ async function pullMine(force){
   }catch(e){return false}
   finally{mineBusy=false}
 }
+// 入れかえるとき：この端末の記録を消す（参加の設定と表記はのこす）
+function clearMyData(){
+  data.plants=[];data.plantMeta={};data.records=[];data.thoughts=[];data.comments={};data.photoDrop=[];
+  if(!data.fieldsLock){data.fields=cleanFields([])}
+  data.profile.number='';data.profile.nickname='';
+  endEdit();
+}
 // 先生のシートから自分の記録をもどす
 function mergeRestored(sub,uid){
   let added=0,plantsAdded=0,thoughtsAdded=0;
-  const wasEmpty=!data.records.length&&!data.thoughts.length&&data.plants.length===1;
+  const wasEmpty=!data.records.length&&!data.thoughts.length&&data.plants.length<=1;
   const ids=new Set(data.records.map(r=>String(r.id)));
   const keyOf=(plant,r)=>[plant,r.date,r.height,r.leaves,r.stem,isFert(r)?'F'+(numStr(r.fertAmt)):''].join('|');
   const same=new Set(data.records.map(r=>keyOf(r.plant,r)));
@@ -3267,6 +3425,7 @@ function mergeRestored(sub,uid){
   if(hasFields(sub.fields)&&!hasFields(data.fields)){data.fields=cleanFields(sub.fields);data.fieldsLock=false}
   if(sub.number)data.profile.number=String(sub.number);
   if(sub.nickname&&!data.profile.nickname)data.profile.nickname=sub.nickname;
+  if(!data.plants.length){data.plants=['ミニトマト'];ensureMeta('ミニトマト')}
   if(sub.className&&!data.profile.className)data.profile.className=sub.className;
   data.profile.uid=uid;myUid=uid;
   Object.assign(data.sync,{lastHash:'',pending:false,lastErr:'',lastMine:0});
@@ -3285,9 +3444,10 @@ async function restorePhotos(msgEl){
     try{
       const p=await syncFetch(data.sync.url+'?mode=photo&key='+encodeURIComponent(data.sync.key)+'&me='+encodeURIComponent(myUid)+'&id='+encodeURIComponent(id),{method:'GET'});
       if(!isImg(p.image))continue;
-      r.photo=p.image;r.photoSent=true;
+      const th=await shrinkImage(p.image,THUMB_MAX,THUMB_Q,true);
+      r.photo=th||p.image;r.photoSent=true;r.photoId=id;
       try{localStorage.setItem(KEY,JSON.stringify(data))}
-      catch(e){r.photo='';r.photoSent=false;saveLocal();return -got-1}
+      catch(e){r.photo='';r.photoDrive=true;saveLocal(true);return -got-1}
       got++;
     }catch(e){}
   }
@@ -3300,6 +3460,14 @@ async function restoreRecords(){
   if(!(num>=1&&num<=99)){msg.textContent='出席番号を入れてください（1〜99）';return}
   if(!/^\d{6}$/.test(code)){msg.textContent='復元コードは6けたの数字です。先生に聞いてください。';return}
   if(syncBusy){msg.textContent='いま先生に送っているところです。少し待ってからもう一度押してください。';return}
+  // この端末に、ほかの出席番号の記録が入っているとき（友だちのiPadなど）は、まぜずに入れかえる
+  const myNum=String(data.profile.number||'');
+  let replace=false;
+  if(data.records.length&&myNum!==String(num)){
+    const unsent=syncReady()&&(data.sync.pending||!data.sync.lastOk);
+    if(!confirm(`この端末には、${myNum?myNum+'番の':'出席番号のない'}記録が ${data.records.length}件 入っています。${unsent?'\nこの記録には、まだ先生に届いていないものがあります。':''}\n\n「OK」：この端末の記録を消して、${num}番の記録に入れかえる\n「キャンセル」：やめる`)){msg.textContent='やめました。この端末の記録はそのままです。';return}
+    replace=true;
+  }
   $('rsGo').disabled=true;msg.textContent='先生のシートからさがしています…';
   try{
     let j;
@@ -3314,6 +3482,7 @@ async function restoreRecords(){
     let sub;
     try{sub=cleanSubmission(j&&j.submission)}catch(e){msg.textContent='もどせませんでした：届いたデータの形がちがいます。';return}
     if(!ID_RE.test(uid)){msg.textContent='もどせませんでした：届いたデータの形がちがいます。';return}
+    if(replace)clearMyData();
     const r=mergeRestored(sub,uid);
     $('rsCode').value='';
     render();
@@ -3418,6 +3587,16 @@ $('syncLeave').addEventListener('click',()=>{
 });
 $('classSync').addEventListener('click',()=>pullClass(true));
 $('rsGo').addEventListener('click',restoreRecords);
+async function shrinkSentPhotos(){
+  let n=0;
+  for(const r of data.records){
+    if(r.photoSent!==true||!isImg(r.photo)||r.photo.length<60000)continue;
+    const th=await shrinkImage(r.photo,THUMB_MAX,THUMB_Q,true);
+    if(th&&th.length<r.photo.length){r.photo=th;n++}
+  }
+  if(n)saveLocal(true);
+}
+setTimeout(()=>{shrinkSentPhotos().catch(()=>{})},4000);
 window.addEventListener('online',()=>{if(data.sync.pending)runSync(false)});
 document.addEventListener('visibilitychange',()=>{if(document.visibilityState!=='visible')return;if(data.sync.pending)runSync(false);pullMine(false)});
 
@@ -3431,7 +3610,10 @@ async function tPull(manual){
     const j=await syncFetch(tdata.sync.url+'?mode=teacher&key='+encodeURIComponent(tdata.sync.teacherKey),{method:'GET'});
     const subs=Array.isArray(j.submissions)?j.submissions:[];
     if(!tdata.className&&j.className)tdata.className=String(j.className).slice(0,30);
-    importSubmissions(subs.map((o,i)=>({obj:o,src:'シートの'+(i+1)+'人目'})));
+    importSubmissions(subs.map((o,i)=>({obj:o,src:'シートの'+(i+1)+'人目'})),true);
+    // シートからなくなった児童（記録をもどして1人にまとまった など）は、先生画面からも消す
+    {const keep=new Set();subs.forEach(o=>{try{keep.add(sKey(cleanSubmission(o)))}catch(e){}});
+     Object.keys(tdata.students).forEach(k=>{if(tdata.students[k].fromSheet&&!keep.has(k)){delete tdata.students[k];if(tSelected===k)tSelected=''}})}
     if(Array.isArray(j.comments)){
       const cm={};
       j.comments.slice(0,20000).forEach(c=>{
