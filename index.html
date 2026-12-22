@@ -61,7 +61,7 @@ button:disabled{opacity:.6;cursor:default}
 .itembar{display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;margin-top:12px}
 .itemgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:2px 10px}
 .itemgrid .checkline,.itemrow .checkline{margin:4px 0}
-.itemrow{display:grid;grid-template-columns:auto 1fr 6em;gap:6px;align-items:center;margin:4px 0}
+.itemrow{display:grid;grid-template-columns:auto 1fr 6em;gap:6px;align-items:center;margin:4px 0}.itemrow select{grid-column:span 2}.pickrow{margin:4px 0 8px}.pickrow .grid2{margin-top:2px}
 .itemrow input[type=text]{padding:8px 9px;font-size:14px;margin:0}
 .btnrow button.primary{flex:1 1 140px;margin-top:0}
 .row{display:flex;align-items:center;justify-content:space-between;gap:10px}
@@ -225,7 +225,7 @@ ol.steps li{margin-bottom:4px}
     <p class="muted" style="margin:4px 0 6px">チェックを外した項目は、この植物の「記録する」に出なくなります。前に入れた数は消えず、グラフでも見られます。</p>
     <div id="itemChecks" class="itemgrid"></div>
     <b style="display:block;margin-top:10px">自分で決める項目（3つまで・どの植物にも出ます）</b>
-    <p class="muted" id="itemCustomNote" style="margin:4px 0 6px">名前を入れると項目がふえます。名前を消すと項目がなくなります（前に入れた数は消えません）。</p>
+    <p class="muted" id="itemCustomNote" style="margin:4px 0 6px"></p>
     <div id="itemCustom"></div>
     <div class="btnrow"><button class="primary" id="itemSave" type="button">この項目で記録する</button><button class="smallbtn ghost" id="itemCancel" type="button">やめる</button></div>
     <div id="itemMsg" class="result"></div>
@@ -468,17 +468,26 @@ ol.steps li{margin-bottom:4px}
     <div><label>単位</label><select id="newPlantBaseUnit"><option value="g">g（つぶ・粉の肥料）</option><option value="mL">mL（液体の肥料）</option></select></div>
   </div>
   <p class="muted">あとからたす肥料（追肥）は「記録する」で、その日ごとに入れます。</p>
+  <div id="newItems" class="info" style="margin-top:12px">
+    <b>この植物で記録する項目</b>
+    <p class="muted" style="margin:4px 0 6px">チェックした項目が「記録する」に出ます。植物の種類に合わせて、はじめからチェックが入っています。</p>
+    <div id="newItemChecks" class="itemgrid"></div>
+    <b style="display:block;margin-top:10px">自分で決める項目（3つまで・どの植物にも出ます）</b>
+    <p class="muted" id="newItemNote" style="margin:4px 0 6px"></p>
+    <div id="newItemCustom"></div>
+  </div>
   <button class="primary" id="addPlant">植物を登録する</button>
 </div>
 <div class="card">
-  <h2>観察の項目をふやす（3つまで）</h2>
-  <p class="muted" id="fieldNote">草丈・葉・茎のほかに、はかりたいものを3つまで足せます（例：葉の面積 cm²）。名前を入れた項目が「記録する」に出て、グラフやクラス比較でも見られます。</p>
-  <div class="grid2">
-    <div><label>項目1の名前</label><input id="fName1" maxlength="12" placeholder="例：葉の面積"></div><div><label>単位</label><input id="fUnit1" maxlength="8" placeholder="例：cm²"></div>
-    <div><label>項目2の名前</label><input id="fName2" maxlength="12" placeholder="例：いちばん大きい葉の長さ"></div><div><label>単位</label><input id="fUnit2" maxlength="8" placeholder="例：cm"></div>
-    <div><label>項目3の名前</label><input id="fName3" maxlength="12"></div><div><label>単位</label><input id="fUnit3" maxlength="8"></div>
-  </div>
-  <button class="primary ghost" id="fieldSave">項目を保存</button>
+  <h2>自分で決める観察の項目（3つまで）</h2>
+  <p class="muted" id="fieldNote"></p>
+  <div class="pickrow"><label for="fPick1">項目1</label><select id="fPick1" data-pick-slot="0"></select>
+    <div class="grid2 hidden" id="fOther1"><div><label>名前</label><input id="fName1" maxlength="12" placeholder="例：葉の面積"></div><div><label>単位</label><input id="fUnit1" maxlength="8" placeholder="例：cm²"></div></div></div>
+  <div class="pickrow"><label for="fPick2">項目2</label><select id="fPick2" data-pick-slot="1"></select>
+    <div class="grid2 hidden" id="fOther2"><div><label>名前</label><input id="fName2" maxlength="12" placeholder="例：葉の面積"></div><div><label>単位</label><input id="fUnit2" maxlength="8" placeholder="例：cm²"></div></div></div>
+  <div class="pickrow"><label for="fPick3">項目3</label><select id="fPick3" data-pick-slot="2"></select>
+    <div class="grid2 hidden" id="fOther3"><div><label>名前</label><input id="fName3" maxlength="12" placeholder="例：葉の面積"></div><div><label>単位</label><input id="fUnit3" maxlength="8" placeholder="例：cm²"></div></div></div>
+  <button class="primary ghost" id="fieldSave">この項目で記録する</button>
   <div id="fieldMsg" class="result"></div>
 </div>
 <div class="card"><h2>登録済み</h2><div id="plantList"></div></div>
@@ -1026,14 +1035,15 @@ function out_(obj) {
   </div>
 </div>
 <div class="card">
-  <h2>観察の項目をふやす（クラスでそろえる・3つまで）</h2>
-  <p class="muted">草丈・葉・茎のほかに、クラス全員ではかるものを3つまで決められます（例：葉の面積 cm²）。参加リンク（または参加コード）に入るので、決めたあとにリンクをわたすと、<span class="jd">児童</span>の「記録する」に同じ項目が出ます。名前を空にすると、その項目は出ません。</p>
-  <div class="grid2">
-    <div><label>項目1の名前</label><input id="tfName1" maxlength="12" placeholder="例：葉の面積"></div><div><label>単位</label><input id="tfUnit1" maxlength="8" placeholder="例：cm²"></div>
-    <div><label>項目2の名前</label><input id="tfName2" maxlength="12"></div><div><label>単位</label><input id="tfUnit2" maxlength="8"></div>
-    <div><label>項目3の名前</label><input id="tfName3" maxlength="12"></div><div><label>単位</label><input id="tfUnit3" maxlength="8"></div>
-  </div>
-  <button class="primary ghost" id="tFieldSave">項目を保存</button>
+  <h2>クラスでそろえる観察の項目（3つまで）</h2>
+  <p class="muted">草丈・葉・茎のほかに、クラス全員ではかる項目をリストから選びます。リストにないものは「その他（自分で入力）」で名前と単位を入れます。参加リンク（または参加コード）に入るので、決めたあとにリンクをわたすと、<span class="jd">児童</span>の「記録する」に同じ項目が出ます。「（なし）」にした項目は出ません。</p>
+  <div class="pickrow"><label for="tfPick1">項目1</label><select id="tfPick1" data-pick-slot="0"></select>
+    <div class="grid2 hidden" id="tfOther1"><div><label>名前</label><input id="tfName1" maxlength="12" placeholder="例：葉の面積"></div><div><label>単位</label><input id="tfUnit1" maxlength="8" placeholder="例：cm²"></div></div></div>
+  <div class="pickrow"><label for="tfPick2">項目2</label><select id="tfPick2" data-pick-slot="1"></select>
+    <div class="grid2 hidden" id="tfOther2"><div><label>名前</label><input id="tfName2" maxlength="12" placeholder="例：葉の面積"></div><div><label>単位</label><input id="tfUnit2" maxlength="8" placeholder="例：cm²"></div></div></div>
+  <div class="pickrow"><label for="tfPick3">項目3</label><select id="tfPick3" data-pick-slot="2"></select>
+    <div class="grid2 hidden" id="tfOther3"><div><label>名前</label><input id="tfName3" maxlength="12" placeholder="例：葉の面積"></div><div><label>単位</label><input id="tfUnit3" maxlength="8" placeholder="例：cm²"></div></div></div>
+  <button class="primary ghost" id="tFieldSave">この項目にそろえる</button>
   <div id="tFieldMsg" class="result"></div>
 </div>
 <div class="card">
@@ -1135,6 +1145,48 @@ function fieldNameProblem(fs){
   const builtin=BASE_KEYS.concat(ADDABLE).map(k=>METRICS[k].label);
   const dup=names.find(n=>builtin.includes(n));
   return dup?`「${dup}」は最初からある項目です（「記録する」の「観察の項目を変える」で出せます）。ちがう名前にしてください。`:'';
+}
+// 自分で決める項目の候補（植物の種類ごと＋どの植物にも使えるもの）。最初からある項目（草丈・葉・茎・実の数・糖度・花の数）はチェックで選ぶ
+const ITEM_CHOICES={
+  minitomato:[['赤い実の数','個'],['実の直径','mm'],['実の重さ','g'],['花房の数','房'],['わき芽の数','本']],
+  asagao:[['つるの長さ','cm'],['花の直径','cm'],['とれた種の数','個']],
+  himawari:[['花の直径','cm'],['とれた種の数','個']],
+  housenka:[['とれた種の数','個']],
+  basil:[['収穫した葉の数','枚']],
+  radish:[['根の直径','mm'],['根の長さ','cm'],['根の重さ','g']],
+  daikon:[['根の直径','mm'],['根の長さ','cm'],['根の重さ','g']],
+  viola:[['花の直径','cm']],
+  common:[['葉の面積','cm²'],['いちばん大きい葉の長さ','cm'],['葉のはば','cm'],['節の数','個'],['つぼみの数','個'],['水やりの量','mL'],['土の温度','℃']]
+};
+function presetKeyOf(pk,name){return PRESETS[pk]&&pk!=='custom'?pk:(guessPresetKey(name||'')||'custom')}
+function choicesFor(pks){
+  const out=[],seen=new Set();
+  pks.concat(['common']).forEach(pk=>(ITEM_CHOICES[pk]||[]).forEach(c=>{if(!seen.has(c[0])){seen.add(c[0]);out.push(c)}}));
+  return out;
+}
+function myChoices(){return choicesFor(data.plants.map(p=>{const m=ensureMeta(p);return presetKeyOf(m.preset,p)}))}
+function allChoices(){return choicesFor(Object.keys(ITEM_CHOICES).filter(k=>k!=='common'))}
+function pickState(cur,choices){
+  if(!cur||!cur.name)return '';
+  const n=choices.findIndex(c=>c[0]===cur.name&&c[1]===(cur.unit||''));
+  return n>=0?'c'+n:'other';
+}
+// プルダウン（sel）と、「その他」のときだけ出す名前・単位の欄をつなぐ
+function setupPick(sel,nameIn,unitIn,other,choices,cur,lock){
+  const st=pickState(cur,choices);
+  sel.innerHTML='<option value="">（なし）</option>'+choices.map((c,n)=>`<option value="c${n}">${esc(c[0])}（${esc(c[1])}）</option>`).join('')+'<option value="other">その他（自分で入力）</option>';
+  sel.value=st;
+  nameIn.value=cur&&cur.name||'';unitIn.value=cur&&cur.unit||'';
+  other.classList.toggle('hidden',st!=='other');
+  sel.disabled=!!lock;nameIn.disabled=!!lock;unitIn.disabled=!!lock;
+  sel._pick=()=>{
+    const v=sel.value;
+    if(v===''){nameIn.value='';unitIn.value=''}
+    else if(v==='other'){if(pickState({name:nameIn.value.trim(),unit:unitIn.value.trim()},choices)!=='other'){nameIn.value='';unitIn.value=''}}
+    else{const c=choices[Number(v.slice(1))];if(c){nameIn.value=c[0];unitIn.value=c[1]}}
+    other.classList.toggle('hidden',v!=='other');
+  };
+  if(!sel._pickBound){sel._pickBound=true;sel.addEventListener('change',()=>sel._pick&&sel._pick())}
 }
 function hasFields(a){return cleanFields(a).some(f=>f.name)}
 function fieldDefs(){
@@ -2689,7 +2741,7 @@ function renderTBrix(mps,show){
 }
 function renderTData(){
   $('tClassName').value=tdata.className||'';
-  {const d=cleanFields(tdata.fields);[1,2,3].forEach(i=>{$('tfName'+i).value=d[i-1].name;$('tfUnit'+i).value=d[i-1].unit})}
+  {const d=cleanFields(tdata.fields),ch=allChoices();[1,2,3].forEach(i=>setupPick($('tfPick'+i),$('tfName'+i),$('tfUnit'+i),$('tfOther'+i),ch,d[i-1],false))}
   $('tSchool').value=tdata.school==='jh'?'jh':'es';
   const sy=tdata.sync;
   $('shUrl').value=sy.url||'';$('shClassKey').value=sy.classKey||'';$('shTeacherKey').value=sy.teacherKey||'';
@@ -2812,9 +2864,11 @@ function openItemPanel(){
   const builtins=BASE_KEYS.concat(ADDABLE);
   $('itemChecks').innerHTML=builtins.map(k=>`<label class="checkline"><input type="checkbox" data-item-key="${k}"${it.includes(k)?' checked':''}><span>${esc(itemLabel(k))}</span></label>`).join('');
   const d=cleanFields(data.fields);
-  $('itemCustom').innerHTML=CUSTOM_KEYS.map((k,i)=>`<div class="itemrow"><label class="checkline" title="この植物で記録する"><input type="checkbox" data-item-key="${k}"${(d[i].name?it.includes(k):true)?' checked':''}${lock?' disabled':''}><span></span></label><input type="text" data-item-name="${i}" maxlength="12" value="${esc(d[i].name)}" placeholder="${i===0?'例：葉の面積':'項目'+(i+1)+'の名前'}"${lock?' disabled':''}><input type="text" data-item-unit="${i}" maxlength="8" value="${esc(d[i].unit)}" placeholder="${i===0?'例：cm²':'単位'}"${lock?' disabled':''}></div>`).join('');
+  $('itemCustom').innerHTML=CUSTOM_KEYS.map((k,i)=>`<div class="itemrow"><label class="checkline" title="この植物で記録する"><input type="checkbox" data-item-key="${k}"${(d[i].name?it.includes(k):true)?' checked':''}${lock?' disabled':''}><span></span></label><select data-item-pick="${i}" aria-label="自分で決める項目${i+1}"></select></div><div class="itemrow hidden" data-item-other="${i}"><span></span><input type="text" data-item-name="${i}" maxlength="12" placeholder="名前（例：葉の面積）"><input type="text" data-item-unit="${i}" maxlength="8" placeholder="単位"></div>`).join('');
+  const ch=choicesFor([presetKeyOf(m.preset,p)].concat(data.plants.map(x=>presetKeyOf(ensureMeta(x).preset,x)))),q=a=>$('itemPanel').querySelector(a);
+  CUSTOM_KEYS.forEach((k,i)=>setupPick(q(`[data-item-pick="${i}"]`),q(`[data-item-name="${i}"]`),q(`[data-item-unit="${i}"]`),q(`[data-item-other="${i}"]`),ch,d[i],lock));
   $('itemCustomNote').textContent=lock?'自分で決める項目は、先生がクラスで決めています。変えるときは、先生から新しい参加リンクをもらってください。'
-    :'名前を入れると項目がふえます（どの植物にも出ます）。名前を消すと項目がなくなります（前に入れた数は消えません）。左のチェックを外すと、この植物にだけ出なくなります。';
+    :'リストから選んだ項目が「記録する」に出ます（どの植物にも出ます）。リストにないものは「その他（自分で入力）」で名前と単位を入れます。「（なし）」にすると出なくなります（前に入れた数は消えません）。左のチェックを外すと、この植物にだけ出なくなります。';
   $('itemMsg').textContent='';
   $('itemPanel').classList.remove('hidden');$('itemEdit').classList.add('hidden');
   void m;
@@ -2871,10 +2925,12 @@ $('photo').addEventListener('change',e=>{
 
 function renderFieldForm(){
   const d=cleanFields(data.fields),lock=!!data.fieldsLock&&hasFields(data.fields);
-  [1,2,3].forEach(i=>{$('fName'+i).value=d[i-1].name;$('fUnit'+i).value=d[i-1].unit;$('fName'+i).disabled=lock;$('fUnit'+i).disabled=lock});
+  const ch=myChoices();
+  [1,2,3].forEach(i=>setupPick($('fPick'+i),$('fName'+i),$('fUnit'+i),$('fOther'+i),ch,d[i-1],lock));
+  renderNewItems();
   $('fieldSave').classList.toggle('hidden',lock);
   $('fieldNote').textContent=lock?`先生がクラスで決めた項目です。変えるときは、先生から新しい参加リンクをもらってください。`
-    :'草丈・葉・茎のほかに、はかりたいものを3つまで足せます（例：葉の面積 cm²）。名前を入れた項目が「記録する」に出て、グラフやクラス比較でも見られます。「記録する」の「観察の項目を変える」からも変えられます。';
+    :'草丈・葉・茎のほかに記録する項目を、リストから選びます。リストにないものは「その他（自分で入力）」で名前と単位を入れます。選んだ項目は、どの植物の「記録する」にも出て、グラフやクラス比較でも見られます。「記録する」の「観察の項目を変える」でも同じように選べます。';
 }
 $('fieldSave').addEventListener('click',()=>{
   if(data.fieldsLock&&hasFields(data.fields))return;
@@ -2884,7 +2940,7 @@ $('fieldSave').addEventListener('click',()=>{
   data.fieldsLock=false;
   persist();applyCustom();render();renderFieldForm();
   const n=activeCustom().length;
-  $('fieldMsg').textContent=n?`観察の項目を ${n}つ保存しました。「記録する」に出ます。あとで名前を変えると、前に入れた数も新しい名前で表示されます。`:'足した項目はありません。';
+  $('fieldMsg').textContent=n?`自分で決める項目を ${n}つにしました。「記録する」に出ます。あとで名前を変えると、前に入れた数も新しい名前で表示されます。`:'自分で決める項目は「なし」にしました。';
 });
 // ---------- 記録を直す・消す（児童） ----------
 var editingId=null;
@@ -3039,6 +3095,25 @@ $('save').addEventListener('click',()=>{
   go(wasEdit?'analysis':'home');
 });
 
+// 植物を登録するときに、記録する項目を選ぶ（選んだものが「記録する」に最初から出る）
+function newPlantKey(){return presetKeyOf($('newPlantPreset').value||'custom',$('newPlant').value.trim())}
+function renderNewItems(keep){
+  const box=$('newItemChecks');if(!box)return;
+  const prev={};box.querySelectorAll('[data-new-item]').forEach(c=>{prev[c.dataset.newItem]=c.checked});
+  const pk=newPlantKey(),def=BASE_KEYS.concat(EXTRA_METRICS[pk]||[]),same=box.dataset.pk===pk;
+  box.dataset.pk=pk;
+  box.innerHTML=BASE_KEYS.concat(ADDABLE).map(k=>`<label class="checkline"><input type="checkbox" data-new-item="${k}"${(same&&k in prev?prev[k]:def.includes(k))?' checked':''}><span>${esc(itemLabel(k))}</span></label>`).join('');
+  const lock=lockedCustom();
+  let d=cleanFields(data.fields);
+  if(keep&&$('newItemCustom').dataset.ready&&!lock)d=cleanFields([0,1,2].map(i=>({name:$('newItemCustom').querySelector(`[data-new-name="${i}"]`).value,unit:$('newItemCustom').querySelector(`[data-new-unit="${i}"]`).value})));
+  $('newItemCustom').innerHTML=[0,1,2].map(i=>`<div class="pickrow"><select data-new-pick="${i}" aria-label="自分で決める項目${i+1}"></select><div class="grid2 hidden" data-new-other="${i}"><div><input data-new-name="${i}" maxlength="12" placeholder="名前（例：葉の面積）"></div><div><input data-new-unit="${i}" maxlength="8" placeholder="単位"></div></div></div>`).join('');
+  $('newItemCustom').dataset.ready='1';
+  const ch=choicesFor([pk].concat(data.plants.map(p=>presetKeyOf(ensureMeta(p).preset,p)))),q=a=>$('newItemCustom').querySelector(a);
+  [0,1,2].forEach(i=>setupPick(q(`[data-new-pick="${i}"]`),q(`[data-new-name="${i}"]`),q(`[data-new-unit="${i}"]`),q(`[data-new-other="${i}"]`),ch,d[i],lock));
+  $('newItemNote').textContent=lock?'自分で決める項目は、先生がクラスで決めています。':'前に選んだ項目が最初から入っています。変えると、ほかの植物の「記録する」もこの項目になります。';
+}
+$('newPlantPreset').addEventListener('change',renderNewItems);
+$('newPlant').addEventListener('change',renderNewItems);
 $('addPlant').addEventListener('click',()=>{
   const p=$('newPlant').value.trim();
   if(!p){alert('植物名を入力してください');return}
@@ -3050,6 +3125,15 @@ $('addPlant').addEventListener('click',()=>{
   if(germ&&daysBetween(start,germ)<0){alert('発芽日が種まき日より前になっています。');return}
   const bRaw=String($('newPlantBase').value).trim();
   if(bRaw!==''&&!(Number(bRaw)>0&&Number(bRaw)<10000)){alert('元肥の量は0より大きい数で入れてください（例：20）。わからないときは空のままでかまいません。');return}
+  const lock=lockedCustom();
+  let nf=null;
+  if(!lock&&$('newItemCustom').dataset.ready){
+    nf=cleanFields([0,1,2].map(i=>({name:$('newItemCustom').querySelector(`[data-new-name="${i}"]`).value,unit:$('newItemCustom').querySelector(`[data-new-unit="${i}"]`).value})));
+    const bad=fieldNameProblem(nf);if(bad){alert(bad);return}
+    if(JSON.stringify(nf)===JSON.stringify(cleanFields(data.fields)))nf=null;
+  }
+  const nb=$('newItemChecks').querySelectorAll('[data-new-item]'),hideI=[],addI=[];
+  if(nb.length){const def=BASE_KEYS.concat(extrasFor(pk,p));nb.forEach(c=>{const k=c.dataset.newItem,d0=def.includes(k);if(d0&&!c.checked)hideI.push(k);if(!d0&&c.checked)addI.push(k)})}
   data.plants.push(p);
   data.plantMeta[p]={
     preset:pk,
@@ -3059,11 +3143,14 @@ $('addPlant').addEventListener('click',()=>{
     K:preset.K,leafK:preset.leafK,r:preset.r,t0:preset.t0,
     h0:preset.h0,v:preset.v,leafV:preset.leafV,
     variety:cleanVariety($('newPlantVariety').value),
-    baseAmt:bRaw===''?'':String(Number(bRaw)),baseUnit:fUnit($('newPlantBaseUnit').value)
+    baseAmt:bRaw===''?'':String(Number(bRaw)),baseUnit:fUnit($('newPlantBaseUnit').value),
+    ...(hideI.length?{hideItems:hideI}:{}),...(addI.length?{addItems:addI}:{})
   };
+  if(nf){data.fields=nf;data.fieldsLock=false}
   $('newPlant').value='';$('newPlantGerm').value='';$('newPlantVariety').value='';$('newPlantBase').value='';
   persist();
-  render();
+  applyCustom();render();
+  if(!editingId){$('plantSelect').value=p;updateObserveHint()}$('newItemChecks').dataset.pk='';renderFieldForm();
   alert('植物を登録しました');
 });
 
@@ -3266,8 +3353,8 @@ $('tFieldSave').addEventListener('click',()=>{
   tdata.fields=nf;
   tpersist();applyCustom();
   const n=cleanFields(tdata.fields).filter(f=>f.name).length;
-  $('tFieldMsg').textContent=(n?`観察の項目を ${n}つ保存しました。`:'足す項目をなしにしました。')+
-    (tdata.sync.url&&tdata.sync.classKey?`参加リンク（または参加コード）をもう一度${JD()}にわたすと、${JD()}の「記録する」に${n?'この項目が出ます':'足した項目が出なくなります'}。`:'スプレッドシートとつながったあと、参加リンクをわたすと項目も入ります。');
+  $('tFieldMsg').textContent=(n?`クラスでそろえる項目を ${n}つにしました。`:'クラスでそろえる項目は「なし」にしました。')+
+    (tdata.sync.url&&tdata.sync.classKey?`参加リンク（または参加コード）をもう一度${JD()}にわたすと、${JD()}の「記録する」に${n?'この項目が出ます':'自分で決める項目が出なくなります'}。`:'スプレッドシートとつながったあと、参加リンクをわたすと項目も入ります。');
 });
 $('tSchool').addEventListener('change',()=>{
   tdata.school=$('tSchool').value==='jh'?'jh':'es';tpersist();applyTerm();renderTHome();renderTGraph();renderTDetail();
