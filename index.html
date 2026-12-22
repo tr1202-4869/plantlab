@@ -86,6 +86,10 @@ details[open] summary::before{content:"▾ "}
 .formula{font-family:ui-monospace,SFMono-Regular,Menlo,monospace;font-size:12px;background:var(--bg);padding:8px 10px;border-radius:8px;margin-top:8px;color:var(--ink)}
 .linkbtn{background:none;border:0;color:var(--muted);text-decoration:underline;font-size:13px;cursor:pointer;padding:8px 0;margin-top:6px}
 .result{font-size:13px;line-height:1.6;margin-top:10px}
+.tcomment{background:#eef3fb;border:1px solid #cfdcf1;border-radius:10px;padding:7px 9px;margin-top:6px;font-size:13px;line-height:1.5;color:#1e3a8a}
+.cmtrow{display:flex;gap:6px;align-items:center;margin-top:6px}.cmtrow input{margin:0;flex:1}
+.wx{display:inline-block;font-size:12px;color:#55615a}
+.codeshow{font-size:26px;font-weight:800;letter-spacing:4px;color:var(--green)}
 .syncbox{background:var(--pale);border-radius:12px;padding:11px 12px;margin-top:12px;font-size:13px;line-height:1.6}
 .syncdot{display:inline-block;width:9px;height:9px;border-radius:50%;margin-right:6px;background:#9aa8a0;vertical-align:1px}
 .syncdot.ok{background:#16a34a}.syncdot.err{background:var(--amber)}
@@ -151,8 +155,9 @@ ol.steps li{margin-bottom:4px}
     <div class="stat"><span class="muted">理論値との達成率</span><b id="homeRatio">— %</b></div>
   </div>
 </div>
+<div class="card hidden" id="homeComments"><h2>💬 先生からのコメント</h2><div id="commentList"></div></div>
 <div class="card"><h2>最近の観察</h2><div id="recent" class="muted">まだ記録がありません。「記録する」から最初の観察を入力しましょう。</div></div>
-<div class="notice">この試作品のデータは、このブラウザ内に保存されます。アプリを削除したり、ブラウザのデータを消去すると記録が消える場合があります。</div>
+<div class="notice">この試作品のデータは、このブラウザ内に保存されます。アプリを削除したり、ブラウザのデータを消去すると記録が消える場合があります。先生に送ってあった記録は、先生に「復元コード」をもらうと「クラス比較」画面の「記録をもどす」からもどせます。</div>
 </section>
 
 <!-- ========== 児童：記録する ========== -->
@@ -175,6 +180,10 @@ ol.steps li{margin-bottom:4px}
     <option>害虫・病気が疑われる</option>
     <option>その他</option>
   </select>
+  <div class="grid2">
+    <div><label>天気</label><select id="weather"><option value="">（えらばない）</option><option>晴れ</option><option>くもり</option><option>雨</option><option>雪</option></select></div>
+    <div><label>気温（℃）</label><input id="temp" type="number" min="-20" max="50" step="0.1" inputmode="decimal" placeholder="例：24"></div>
+  </div>
   <label>写真</label><input id="photo" type="file" accept="image/*" capture="environment">
   <img id="photoPreview" class="preview hidden" alt="写真プレビュー">
   <label>気づいたこと・メモ</label><textarea id="notes" placeholder="葉の色、土の乾き具合、気づいた変化など"></textarea>
@@ -289,7 +298,8 @@ ol.steps li{margin-bottom:4px}
     <div><label>出席番号</label><input id="pfNumber" type="number" min="1" max="99" inputmode="numeric" placeholder="例：5"></div>
   </div>
   <label>ニックネーム（任意・本名は入れないでね）</label><input id="pfNick" placeholder="例：あさがおマスター" maxlength="20">
-  <label class="checkline"><input type="checkbox" id="pfNotes" checked><span>メモと考察も先生に見せる（写真は送りません）</span></label>
+  <label class="checkline"><input type="checkbox" id="pfNotes" checked><span>メモと考察も先生に見せる</span></label>
+  <label class="checkline"><input type="checkbox" id="pfPhotos" checked><span>写真も先生に送る（小さくして送ります。顔や名札が写らないようにしてね）</span></label>
   <div class="syncbox"><div id="syncState"></div>
     <div class="btnrow"><button class="primary hidden" id="syncNow">今すぐ先生に送る</button></div>
   </div>
@@ -299,6 +309,16 @@ ol.steps li{margin-bottom:4px}
     <textarea id="syncJoinCode" class="code" placeholder="PLAB1: で始まる参加コード"></textarea>
     <div class="btnrow"><button class="primary ghost" id="syncJoinGo">参加する</button><button class="primary danger hidden" id="syncLeave">送るのをやめる</button></div>
     <div id="syncJoinMsg" class="result"></div>
+  </details>
+  <details id="restoreBox">
+    <summary>記録をもどす（iPadのデータが消えたとき）</summary>
+    <p class="muted">先生に送ってあった記録を、この端末にもどします。先生から6けたの「復元コード」をもらってから使ってください。先に先生の参加リンクを開いて、クラスに参加しておきます。今この端末にある記録は消えません。</p>
+    <div class="grid2">
+      <div><label>出席番号</label><input id="rsNumber" type="number" min="1" max="99" inputmode="numeric" placeholder="例：5"></div>
+      <div><label>復元コード</label><input id="rsCode" inputmode="numeric" maxlength="6" autocomplete="off" placeholder="6けたの数字"></div>
+    </div>
+    <button class="primary ghost" id="rsGo">記録をもどす</button>
+    <div id="rsMsg" class="result"></div>
   </details>
   <p class="muted" style="margin-top:12px">送り先がないときや、つながらないときは、下のファイルかコードで出せます。</p>
   <div class="btnrow">
@@ -337,6 +357,7 @@ ol.steps li{margin-bottom:4px}
 <div class="card">
   <p class="muted">植物の変化について、実測記録と理論値の差を根拠に原因を考えてみましょう。ここでは答えを決めつけず、複数の可能性を整理します。</p>
   <div id="thinkRef" class="info" style="margin-bottom:10px"></div>
+  <div id="thinkWeather" class="info" style="margin-bottom:10px"></div>
   <label>気になる症状</label>
   <select id="symptom">
     <option value="yellow">葉が黄色い</option>
@@ -444,6 +465,7 @@ ol.steps li{margin-bottom:4px}
       <li>つながったら「参加リンクをコピー」で児童にリンクをわたします。</li>
     </ol>
     <p class="muted">コードを書きかえたときは「デプロイ」→「デプロイを管理」→ 鉛筆のマーク →「バージョン：新バージョン」→「デプロイ」で更新します（URLは変わりません）。届いた記録は、スプレッドシートの「記録一覧」シートでも見られます。</p>
+    <p class="muted">児童の写真は、先生のGoogleドライブの「Plant Lab 写真（クラス名）」フォルダに入ります（共有はされません）。そのため、はじめてデプロイするときや、写真のないコードから新しくしたときは、Googleドライブを使ってよいかの「アクセスを承認」がもう一度出ます。先生のコメントは「コメント」シート、写真の一覧は「写真」シート、記録をもどすためのコードは「復元コード」シートに入ります。</p>
     <button class="primary ghost" id="gasCopy">受け取り用のコードをコピー</button>
     <textarea id="gasBox" class="code hidden" readonly></textarea>
     <div id="gasMsg" class="result"></div>
@@ -483,34 +505,158 @@ const CLASS_NAME  = '3年2組';                  // クラス名（児童の名�
 const CLASS_KEY   = 'ここに児童用の合言葉';     // 参加リンクで児童の端末に入る
 const TEACHER_KEY = 'ここに先生用の長い合言葉'; // 児童には教えない
 
+// ここから下は書きかえなくてよい（2026-12 版：先生コメント・写真・記録の復元・天気メモ）
 const RAW = '提出';
 const VIEW = '記録一覧';
+const COMMENT = 'コメント';
+const PHOTO = '写真';
+const RESTORE = '復元コード';
+const PHOTO_FOLDER = 'Plant Lab 写真';
+const VIEW_HEAD = ['出席番号', 'ニックネーム', '植物', '種まき日', '発芽日', '観察日',
+  '草丈(cm)', '葉(枚)', '茎の太さ(mm)', '様子', 'メモ', '天気', '気温(℃)', '先生コメント', '写真'];
+const ID_RE = /^[A-Za-z0-9_-]{1,60}$/;
+const MAX_PHOTOS = 300;          // 1人あたりの写真の上限
+const RESTORE_HOURS = 24;        // 復元コードの有効時間
+const RESTORE_TRIES = 5;         // 復元コードをまちがえてよい回数
 
-// 児童のiPadから記録が届いたとき
+// 児童・先生の端末から届いたとき
 function doPost(e) {
+  let body;
+  try { body = JSON.parse(e.postData.contents); } catch (err) { return out_({ ok: false, error: 'format' }); }
+  if (!body || typeof body !== 'object') return out_({ ok: false, error: 'format' });
+  const action = String(body.action || 'submit');
   const lock = LockService.getScriptLock();
   if (!lock.tryLock(10000)) return out_({ ok: false, error: 'busy' });
   try {
-    const body = JSON.parse(e.postData.contents);
-    if (body.key !== CLASS_KEY) return out_({ ok: false, error: 'key' });
-    const s = body.submission;
-    if (!s || s.type !== 'plantlab-student' || !s.uid) return out_({ ok: false, error: 'format' });
-    const json = JSON.stringify(s);
-    if (json.length > 45000) return out_({ ok: false, error: 'size' });
-    const sh = sheet_(RAW, ['uid', '出席番号', 'ニックネーム', '受信日時', 'データ']);
-    const last = sh.getLastRow();
-    const uids = last > 1 ? sh.getRange(2, 1, last - 1, 1).getValues().map(r => String(r[0])) : [];
-    const row = [safe_(s.uid), safe_(s.number), safe_(s.nickname), new Date(), json];
-    const i = uids.indexOf(String(s.uid));
-    if (i >= 0) sh.getRange(i + 2, 1, 1, row.length).setValues([row]);
-    else sh.appendRow(row);
-    rebuildView_();
-    return out_({ ok: true });
+    if (action === 'submit') return submit_(body);           // 児童：記録
+    if (action === 'photo') return photo_(body);             // 児童：写真
+    if (action === 'restore') return restore_(body);         // 児童：記録をもどす
+    if (action === 'comment') return comment_(body);         // 先生：コメント
+    if (action === 'restoreCode') return restoreCode_(body); // 先生：復元コードを出す
+    return out_({ ok: false, error: 'format' });
   } catch (err) {
     return out_({ ok: false, error: 'server' });
   } finally {
     lock.releaseLock();
   }
+}
+
+// 児童の記録（前からある形のまま）
+function submit_(body) {
+  if (body.key !== CLASS_KEY) return out_({ ok: false, error: 'key' });
+  const s = body.submission;
+  if (!s || s.type !== 'plantlab-student' || !s.uid) return out_({ ok: false, error: 'format' });
+  const json = JSON.stringify(s);
+  if (json.length > 45000) return out_({ ok: false, error: 'size' });
+  const sh = rawSheet_();
+  const row = [safe_(s.uid), safe_(s.number), safe_(s.nickname), new Date(), json];
+  const i = rowsOf_(sh, 1).findIndex(r => String(r[0]) === String(s.uid));
+  if (i >= 0) sh.getRange(i + 2, 1, 1, row.length).setValues([row]);
+  else sh.appendRow(row);
+  rebuildView_();
+  return out_({ ok: true });
+}
+
+// 児童の写真（小さくしたJPEG）を先生のGoogleドライブに入れる
+function photo_(b) {
+  if (b.key !== CLASS_KEY) return out_({ ok: false, error: 'key' });
+  const uid = String(b.uid || ''), rid = String(b.rid || '');
+  if (!ID_RE.test(uid) || !ID_RE.test(rid)) return out_({ ok: false, error: 'format' });
+  const m = /^data:image\/jpeg;base64,([A-Za-z0-9+\/=]+)$/.exec(String(b.image || ''));
+  if (!m || m[1].length > 700000) return out_({ ok: false, error: 'photo' });
+  const sub = readRaw_().find(x => x.uid === uid);
+  if (!sub) return out_({ ok: false, error: 'nouid' }); // 先に記録が届いている児童だけ
+  const bytes = Utilities.base64Decode(m[1]);
+  if (bytes.length < 4 || (bytes[0] & 255) !== 0xFF || (bytes[1] & 255) !== 0xD8) return out_({ ok: false, error: 'photo' });
+  const sh = sheet_(PHOTO, ['uid', '出席番号', '記録ID', '観察日', '植物', 'ファイルID', '受信日時']);
+  const rows = rowsOf_(sh, 7);
+  const i = rows.findIndex(r => String(r[0]) === uid && String(r[2]) === rid);
+  if (i < 0 && rows.filter(r => String(r[0]) === uid).length >= MAX_PHOTOS) return out_({ ok: false, error: 'photomax' });
+  const num = Number(sub.s.number) || 0;
+  const date = /^\d{4}-\d{2}-\d{2}$/.test(String(b.date || '')) ? String(b.date) : '';
+  const plant = String(b.plant || '').slice(0, 40);
+  const name = (num ? num + '番_' : '') + (date || 'ひづけなし') + '_' + rid + '.jpg';
+  const file = folder_().createFile(Utilities.newBlob(bytes, 'image/jpeg', name));
+  const row = [safe_(uid), safe_(num), safe_(rid), safe_(date), safe_(plant), file.getId(), new Date()];
+  if (i >= 0) {
+    try { DriveApp.getFileById(String(rows[i][5])).setTrashed(true); } catch (err) {}
+    sh.getRange(i + 2, 1, 1, row.length).setValues([row]);
+  } else {
+    sh.appendRow(row);
+  }
+  rebuildView_();
+  return out_({ ok: true, id: file.getId() });
+}
+
+// 先生：児童の記録に一言を書く（空にすると消える）
+function comment_(b) {
+  if (b.key !== TEACHER_KEY) return out_({ ok: false, error: 'key' });
+  const uid = String(b.uid || ''), rid = String(b.rid || '');
+  if (!ID_RE.test(uid) || !ID_RE.test(rid)) return out_({ ok: false, error: 'format' });
+  const text = String(b.text || '').trim().slice(0, 200);
+  const sh = sheet_(COMMENT, ['uid', '出席番号', '記録ID', '観察日', '植物', 'コメント', '書いた日時']);
+  const rows = rowsOf_(sh, 7);
+  const i = rows.findIndex(r => String(r[0]) === uid && String(r[2]) === rid);
+  const now = new Date();
+  if (!text) {
+    if (i >= 0) sh.deleteRow(i + 2);
+  } else {
+    const date = /^\d{4}-\d{2}-\d{2}$/.test(String(b.date || '')) ? String(b.date) : '';
+    const row = [safe_(uid), safe_(Math.round(Number(b.number)) || ''), safe_(rid), safe_(date),
+      safe_(String(b.plant || '').slice(0, 40)), safe_(text), now];
+    if (i >= 0) sh.getRange(i + 2, 1, 1, row.length).setValues([row]);
+    else sh.appendRow(row);
+  }
+  rebuildView_();
+  return out_({ ok: true, at: now.toISOString() });
+}
+
+// 先生：記録をもどすためのコード（6けた・1回だけ・24時間）を出す
+function restoreCode_(b) {
+  if (b.key !== TEACHER_KEY) return out_({ ok: false, error: 'key' });
+  const num = Math.round(Number(b.number));
+  if (!(num >= 1 && num <= 99)) return out_({ ok: false, error: 'format' });
+  if (!readRaw_().some(x => Number(x.s.number) === num)) return out_({ ok: false, error: 'none' });
+  const code = String(Math.floor(Math.random() * 900000) + 100000);
+  const exp = Date.now() + RESTORE_HOURS * 3600000;
+  const sh = sheet_(RESTORE, ['出席番号', 'コード', '期限', 'まちがえた回数']);
+  const row = [String(num), code, String(exp), 0];
+  const i = rowsOf_(sh, 4).findIndex(r => String(r[0]) === String(num));
+  if (i >= 0) sh.getRange(i + 2, 1, 1, 4).setValues([row]);
+  else sh.appendRow(row);
+  return out_({ ok: true, code: code, expires: new Date(exp).toISOString() });
+}
+
+// 児童：先生にもらったコードで、自分の記録をもどす
+function restore_(b) {
+  if (b.key !== CLASS_KEY) return out_({ ok: false, error: 'key' });
+  const num = Math.round(Number(b.number));
+  if (!(num >= 1 && num <= 99)) return out_({ ok: false, error: 'format' });
+  const code = String(b.code || '').replace(/\s/g, '');
+  const sh = sheet_(RESTORE, ['出席番号', 'コード', '期限', 'まちがえた回数']);
+  const rows = rowsOf_(sh, 4);
+  const i = rows.findIndex(r => String(r[0]) === String(num));
+  if (i < 0) return out_({ ok: false, error: 'code' });
+  if (Date.now() > Number(rows[i][2])) { sh.deleteRow(i + 2); return out_({ ok: false, error: 'code' }); }
+  if (!code || String(rows[i][1]) !== code) {
+    const n = (Number(rows[i][3]) || 0) + 1;
+    if (n >= RESTORE_TRIES) sh.deleteRow(i + 2);
+    else sh.getRange(i + 2, 4).setValue(n);
+    return out_({ ok: false, error: 'code' });
+  }
+  sh.deleteRow(i + 2); // 1回使ったら消える
+  const mine = readRaw_().filter(x => Number(x.s.number) === num);
+  if (!mine.length) return out_({ ok: false, error: 'none' });
+  const count = x => (x.s.plants || []).reduce((n, pl) => n + (pl.records || []).length, 0);
+  mine.sort((a, c) => count(c) - count(a) || String(c.s.exportedAt || '').localeCompare(String(a.s.exportedAt || '')));
+  const best = mine[0];
+  // この端末が新しく送った、同じ出席番号の行は消す（もどしたあとは元の行に送る）
+  const cur = String(b.uid || '');
+  if (cur && cur !== best.uid) {
+    const dup = readRaw_().find(x => x.uid === cur && Number(x.s.number) === num);
+    if (dup) { rawSheet_().deleteRow(dup.row); rebuildView_(); }
+  }
+  return out_({ ok: true, uid: best.uid, submission: best.s });
 }
 
 // クラスのデータを読みに来たとき
@@ -532,32 +678,107 @@ function doGet(e) {
       }))
     });
   }
+  if (p.mode === 'mine' && p.key === CLASS_KEY) {
+    // 児童用：自分あての先生コメントと、自分の写真の一覧だけ
+    const me = String(p.me || '');
+    if (!ID_RE.test(me)) return out_({ ok: true, type: 'plantlab-mine', comments: [], photos: [] });
+    return out_({
+      ok: true, type: 'plantlab-mine',
+      comments: readComments_().filter(c => c.uid === me).map(c => ({ rid: c.rid, text: c.text, at: c.at })),
+      photos: readPhotos_().filter(f => f.uid === me).map(f => ({ rid: f.rid, id: f.id }))
+    });
+  }
+  if (p.mode === 'photo' && p.key === CLASS_KEY) {
+    // 児童用：自分の写真だけ
+    const me = String(p.me || ''), id = String(p.id || '');
+    const f = readPhotos_().find(x => x.uid === me && x.id === id);
+    if (!ID_RE.test(me) || !f) return out_({ ok: false, error: 'none' });
+    return out_({ ok: true, image: image_(id) });
+  }
   if (p.mode === 'teacher' && p.key === TEACHER_KEY) {
-    // 先生用：届いた提出データそのまま
-    return out_({ ok: true, className: CLASS_NAME, submissions: readAll_() });
+    // 先生用：届いた提出データそのままと、コメント・写真の一覧
+    return out_({ ok: true, className: CLASS_NAME, submissions: readAll_(),
+      comments: readComments_(), photos: readPhotos_() });
+  }
+  if (p.mode === 'tphoto' && p.key === TEACHER_KEY) {
+    // 先生用：届いた写真（このシートに記録のあるものだけ）
+    const id = String(p.id || '');
+    if (!readPhotos_().some(x => x.id === id)) return out_({ ok: false, error: 'none' });
+    return out_({ ok: true, image: image_(id) });
   }
   return out_({ ok: false, error: 'key' });
 }
 
-function readAll_() {
+function rawSheet_() { return sheet_(RAW, ['uid', '出席番号', 'ニックネーム', '受信日時', 'データ']); }
+
+function rowsOf_(sh, cols) {
+  const last = sh.getLastRow();
+  return last > 1 ? sh.getRange(2, 1, last - 1, cols).getValues() : [];
+}
+
+function readRaw_() {
   const sh = SpreadsheetApp.getActive().getSheetByName(RAW);
   if (!sh || sh.getLastRow() < 2) return [];
-  return sh.getRange(2, 5, sh.getLastRow() - 1, 1).getValues()
-    .map(r => { try { return JSON.parse(r[0]); } catch (err) { return null; } })
-    .filter(Boolean);
+  return sh.getRange(2, 1, sh.getLastRow() - 1, 5).getValues()
+    .map((r, i) => { try { return { row: i + 2, uid: String(r[0]), s: JSON.parse(r[4]) }; } catch (err) { return null; } })
+    .filter(x => x && x.s);
+}
+
+function readAll_() {
+  return readRaw_().map(x => x.s);
+}
+
+function readComments_() {
+  const sh = SpreadsheetApp.getActive().getSheetByName(COMMENT);
+  if (!sh) return [];
+  return rowsOf_(sh, 7).map(r => ({
+    uid: String(r[0]), number: String(r[1]), rid: String(r[2]), text: String(r[5]),
+    at: r[6] instanceof Date ? r[6].toISOString() : String(r[6] || '')
+  })).filter(c => c.uid && c.rid && c.text);
+}
+
+function readPhotos_() {
+  const sh = SpreadsheetApp.getActive().getSheetByName(PHOTO);
+  if (!sh) return [];
+  return rowsOf_(sh, 7).map(r => ({ uid: String(r[0]), number: String(r[1]), rid: String(r[2]), id: String(r[5]) }))
+    .filter(f => f.uid && f.rid && f.id);
+}
+
+function image_(id) {
+  const blob = DriveApp.getFileById(id).getBlob();
+  return 'data:image/jpeg;base64,' + Utilities.base64Encode(blob.getBytes());
+}
+
+// 写真を入れるフォルダ（先生のマイドライブ・共有はしない）
+function folder_() {
+  const props = PropertiesService.getScriptProperties();
+  const id = props.getProperty('photoFolder');
+  if (id) {
+    try { const f = DriveApp.getFolderById(id); if (!f.isTrashed()) return f; } catch (err) {}
+  }
+  const f = DriveApp.createFolder(PHOTO_FOLDER + '（' + CLASS_NAME + '）');
+  props.setProperty('photoFolder', f.getId());
+  return f;
 }
 
 // 先生が読みやすい「記録一覧」シートを作り直す
 function rebuildView_() {
+  const cm = {}, ph = {};
+  readComments_().forEach(c => { cm[c.uid + '|' + c.rid] = c.text; });
+  readPhotos_().forEach(f => { ph[f.uid + '|' + f.rid] = true; });
   const rows = [];
   readAll_().forEach(s => (s.plants || []).forEach(pl => (pl.records || []).forEach(r => {
+    const k = s.uid + '|' + (r.rid || '');
     rows.push([s.number, s.nickname, pl.name, pl.startDate, pl.germDate,
-      r.date, r.height, r.leaves, r.stem, r.condition, r.notes].map(safe_));
+      r.date, r.height, r.leaves, r.stem, r.condition, r.notes,
+      r.weather, r.temp, r.rid ? (cm[k] || '') : '', r.rid && ph[k] ? 'あり' : ''].map(safe_));
   })));
-  const sh = sheet_(VIEW, ['出席番号', 'ニックネーム', '植物', '種まき日', '発芽日', '観察日',
-    '草丈(cm)', '葉(枚)', '茎の太さ(mm)', '様子', 'メモ']);
-  if (sh.getLastRow() > 1) sh.getRange(2, 1, sh.getLastRow() - 1, 11).clearContent();
-  if (rows.length) sh.getRange(2, 1, rows.length, 11).setValues(rows);
+  const n = VIEW_HEAD.length;
+  const sh = sheet_(VIEW, VIEW_HEAD);
+  sh.getRange(1, 1, 1, n).setValues([VIEW_HEAD]);
+  const cols = Math.max(n, sh.getLastColumn());
+  if (sh.getLastRow() > 1) sh.getRange(2, 1, sh.getLastRow() - 1, cols).clearContent();
+  if (rows.length) sh.getRange(2, 1, rows.length, n).setValues(rows);
 }
 
 function sheet_(name, header) {
@@ -622,7 +843,7 @@ function out_(obj) {
   <label>新しいパスコード（4文字以上）</label><input id="tNewPass" type="password" autocomplete="new-password">
   <button class="primary ghost" id="tPassSave">パスコードを変える</button>
   <button class="primary danger" id="tClearAll">児童のデータをすべて消す</button>
-  <div class="notice" style="margin-top:12px">データはこの端末のブラウザ内に保存されます。「スプレッドシートと連携」を設定したときだけ、児童の記録が先生のGoogleスプレッドシートに送られます（写真は送りません）。パスコードは本当のログインではないので、先生用の画面は先生の端末で使ってください。</div>
+  <div class="notice" style="margin-top:12px">データはこの端末のブラウザ内に保存されます。「スプレッドシートと連携」を設定したときだけ、児童の記録が先生のGoogleスプレッドシートに送られます。写真は、児童が「写真も先生に送る」にしているときだけ、小さくして先生のGoogleドライブに送られます。パスコードは本当のログインではないので、先生用の画面は先生の端末で使ってください。</div>
   <button class="primary ghost" id="tExit">児童の画面にもどる</button>
 </div>
 </section>
@@ -704,7 +925,7 @@ if(!data.profile.uid){
   data.profile.uid='u'+Math.random().toString(36).slice(2,10)+Date.now().toString(36);
   try{localStorage.setItem(KEY,JSON.stringify(data))}catch(e){}
 }
-const myUid=data.profile.uid;
+let myUid=data.profile.uid;
 
 let tdata={className:'',pass:'',students:{}};
 try{
@@ -713,6 +934,21 @@ try{
 }catch(e){}
 data.sync=Object.assign({url:'',key:'',className:'',lastHash:'',lastOk:'',pending:false,lastErr:'',lastClassPull:0},data.sync||{});
 if(data.profile.shareNotes===undefined)data.profile.shareNotes=true;
+if(data.profile.sendPhotos===undefined)data.profile.sendPhotos=true;
+if(!data.comments||typeof data.comments!=='object'||Array.isArray(data.comments))data.comments={};
+if(!Array.isArray(data.records))data.records=[];
+if(!Array.isArray(data.thoughts))data.thoughts=[];
+// 前の版の記録にも、先生のコメントや写真をつなぐための番号（id）をつける
+(function(){
+  const seen=new Set();let base=Date.now(),changed=false;
+  data.records.forEach(r=>{
+    if(r.id==null||r.id===''||!/^[A-Za-z0-9_-]{1,60}$/.test(String(r.id))||seen.has(String(r.id))){r.id=base++;changed=true}
+    seen.add(String(r.id));
+  });
+  if(changed)try{localStorage.setItem(KEY,JSON.stringify(data))}catch(e){}
+})();
+if(!tdata.comments||typeof tdata.comments!=='object')tdata.comments={};
+if(!tdata.photos||typeof tdata.photos!=='object')tdata.photos={};
 tdata.sync=Object.assign({url:'',classKey:'',teacherKey:'',lastPull:0},tdata.sync||{});
 
 let photoData='';
@@ -720,6 +956,31 @@ let currentMetric='height'; // 'height' | 'leaves'
 let cmpMetric='germ';
 let tMetric='germ';
 let tSelected=''; // 先生画面で選んだ児童（出席番号）
+let tShowAll=false;
+const PHOTO_MAX=960,PHOTO_Q=0.72;
+function isImg(v){return typeof v==='string'&&/^data:image\/(?:jpeg|png|webp|gif);base64,[A-Za-z0-9+\/=]+$/.test(v)}
+// 写真を小さなJPEGにする（長い辺を max ピクセルまで）
+function shrinkImage(src,max,q){
+  return new Promise(res=>{
+    if(typeof src!=='string'||!src.startsWith('data:image/')){res(null);return}
+    if(src.startsWith('data:image/jpeg')&&src.length<350000){res(src);return}
+    let img;
+    try{img=new Image()}catch(e){res(null);return}
+    img.onload=()=>{
+      try{
+        const w0=img.naturalWidth||img.width,h0=img.naturalHeight||img.height;
+        const k=Math.min(1,max/Math.max(w0,h0,1));
+        const w=Math.max(1,Math.round(w0*k)),h=Math.max(1,Math.round(h0*k));
+        const c=document.createElement('canvas');c.width=w;c.height=h;
+        const ctx=c.getContext('2d');ctx.fillStyle='#fff';ctx.fillRect(0,0,w,h);ctx.drawImage(img,0,0,w,h);
+        const out=c.toDataURL('image/jpeg',q);
+        res(out&&out.startsWith('data:image/jpeg')?out:null);
+      }catch(e){res(null)}
+    };
+    img.onerror=()=>res(null);
+    img.src=src;
+  });
+}
 
 $('date').value=today();
 $('newPlantStart').value=today();
@@ -1224,9 +1485,26 @@ function renderHome(){
       const day=Math.max(0,daysBetween(m.startDate,r.date));
       const th=calcTheory(m,day,'height');
       const diffTxt=r.height!==''?`（理論値 ${fmt(th)} cm / 差 ${Number(r.height)-th>=0?'+':''}${fmt(Number(r.height)-th)} cm）`:'';
-      return `<div class="record"><b>${esc(r.plant)}</b>　${r.date}（${day}日目）<br>草丈 ${r.height||'—'} cm ${diffTxt} ・ 葉 ${r.leaves||'—'} 枚${r.stem?` ・ 茎 ${r.stem} mm`:''}<br><span class="muted">${esc(r.condition||'')}</span></div>`;
+      return `<div class="record"><b>${esc(r.plant)}</b>　${r.date}（${day}日目）<br>草丈 ${r.height||'—'} cm ${diffTxt} ・ 葉 ${r.leaves||'—'} 枚${r.stem?` ・ 茎 ${r.stem} mm`:''}<br><span class="muted">${esc(r.condition||'')}</span>${wxText(r)?` <span class="wx">${esc(wxText(r))}</span>`:''}${commentHtml(r)}</div>`;
     }).join('')
     :'まだ記録がありません。「記録する」から最初の観察を入力しましょう。';
+  renderComments();
+}
+function wxText(r){
+  const t=[];
+  if(r&&r.weather)t.push(r.weather);
+  if(r&&r.temp!==''&&r.temp!=null&&Number.isFinite(Number(r.temp)))t.push(r.temp+'℃');
+  return t.join('・');
+}
+function commentOf(r){const c=r&&data.comments[String(r.id)];return c&&c.text?c:null}
+function commentHtml(r){const c=commentOf(r);return c?`<div class="tcomment">💬 先生：${esc(c.text)}</div>`:''}
+function renderComments(){
+  const list=Object.entries(data.comments).filter(([,c])=>c&&c.text).sort((a,b)=>String(b[1].at||'').localeCompare(String(a[1].at||''))).slice(0,5);
+  $('homeComments').classList.toggle('hidden',!list.length);
+  $('commentList').innerHTML=list.map(([rid,c])=>{
+    const r=data.records.find(x=>String(x.id)===rid);
+    return `<div class="record">${r?`<b>${esc(r.date)}</b>　${esc(r.plant)}の記録に`:'<b>前の記録</b>に'}<div class="tcomment">${esc(c.text)}</div></div>`;
+  }).join('');
 }
 
 function renderPlantList(){
@@ -1481,7 +1759,7 @@ function renderAnalysis(){
       const lDiff=r.leaves!==''?Number(r.leaves)-thL:null;
       const hInfo=hDiff!==null?` <span class="muted">（理論 ${fmt(thH)} / 差 ${hDiff>=0?'+':''}${fmt(hDiff)}）</span>`:'';
       const lInfo=lDiff!==null?` <span class="muted">（理論 ${fmt(thL,0)} / 差 ${lDiff>=0?'+':''}${fmt(lDiff,0)}）</span>`:'';
-      return `<div class="record"><b>${r.date}</b>（栽培 ${day}日目）<br>草丈 ${r.height||'—'} cm${hInfo}<br>葉 ${r.leaves||'—'} 枚${lInfo}${r.stem?` ／ 茎 ${r.stem} mm`:''}<br>${esc(r.condition)}<br>${esc(r.notes)}${r.photo?`<img class="preview" src="${r.photo}" alt="観察写真">`:''}</div>`;
+      return `<div class="record"><b>${r.date}</b>（栽培 ${day}日目）${wxText(r)?` <span class="wx">${esc(wxText(r))}</span>`:''}<br>草丈 ${r.height||'—'} cm${hInfo}<br>葉 ${r.leaves||'—'} 枚${lInfo}${r.stem?` ／ 茎 ${r.stem} mm`:''}<br>${esc(r.condition)}<br>${esc(r.notes)}${isImg(r.photo)?`<img class="preview" src="${esc(r.photo)}" alt="観察写真">`:''}${commentHtml(r)}</div>`;
     }).join('')||'記録はまだありません。';
 }
 
@@ -1507,6 +1785,47 @@ function renderThinkRef(){
     html=`<b>参考データ（${esc(p)}）</b>：草丈を記録すると、ここに理論値との差が表示されます。`;
   }
   $('thinkRef').innerHTML=html;
+  renderThinkWeather(p);
+}
+// 天気・気温と成長のくらべ（2回の草丈の記録のあいだに、1日あたり何cmのびたか）
+function growthSegments(p){
+  const rs=data.records.filter(r=>r.plant===p&&r.height!==''&&r.height!=null&&isDate(r.date)&&Number.isFinite(Number(r.height))).sort((a,b)=>a.date.localeCompare(b.date));
+  const segs=[];
+  for(let i=1;i<rs.length;i++){
+    const d=daysBetween(rs[i-1].date,rs[i].date);
+    if(d<=0)continue;
+    const g=(Number(rs[i].height)-Number(rs[i-1].height))/d;
+    const temps=[rs[i-1].temp,rs[i].temp].filter(t=>t!==''&&t!=null&&Number.isFinite(Number(t))).map(Number);
+    segs.push({from:rs[i-1].date,to:rs[i].date,days:d,g,weather:rs[i].weather||'',temp:temps.length?temps.reduce((a,b)=>a+b,0)/temps.length:null});
+  }
+  return segs;
+}
+function avgG(list){return list.length?list.reduce((a,s)=>a+s.g,0)/list.length:NaN}
+function renderThinkWeather(p){
+  const box=$('thinkWeather');if(!box)return;
+  const recs=data.records.filter(r=>r.plant===p);
+  const nWx=recs.filter(r=>wxText(r)).length;
+  const segs=growthSegments(p);
+  let html=`<b>天気・気温と成長（${esc(p)}）</b>`;
+  if(!nWx){box.innerHTML=html+'<br>「記録する」で天気や気温も入れていくと、ここで成長のしかたとくらべられます。';return}
+  html+=`<br><span class="muted">天気・気温を入れた記録：${nWx}件</span>`;
+  const byW=WEATHERS.map(w=>[w,segs.filter(s=>s.weather===w)]).filter(x=>x[1].length);
+  if(byW.length){
+    html+='<br><b>天気ごとの、1日あたりののび</b>（後の日の天気でまとめています）';
+    html+=byW.map(([w,l])=>`<br>・${w}：<b>${signed(avgG(l),2)} cm/日</b>（${l.length}回分）`).join('');
+  }
+  const ts=segs.filter(s=>s.temp!=null).sort((a,b)=>a.temp-b.temp);
+  if(ts.length>=2){
+    const mid=ts.length/2;
+    const low=ts.slice(0,Math.floor(mid)),high=ts.slice(Math.ceil(mid));
+    if(low.length&&high.length){
+      const lowMax=Math.max(...low.map(s=>s.temp)),highMin=Math.min(...high.map(s=>s.temp));
+      html+=`<br><b>気温とのび</b><br>・気温が低めのとき（${fmt(lowMax,1)}℃以下）：<b>${signed(avgG(low),2)} cm/日</b>（${low.length}回分）<br>・気温が高めのとき（${fmt(highMin,1)}℃以上）：<b>${signed(avgG(high),2)} cm/日</b>（${high.length}回分）`;
+    }
+  }
+  if(!byW.length&&ts.length<2)html+='<br>草丈と天気・気温のそろった記録が2回以上になると、のび方をくらべられます。';
+  else html+='<br><span class="muted">記録が少ないうちは、たまたまの差かもしれません。日当たりや水やりなど、ほかの理由もいっしょに考えましょう。</span>';
+  box.innerHTML=html;
 }
 
 function renderThoughts(){
@@ -1547,6 +1866,8 @@ function renderCompare(){
   $('pfNumber').value=data.profile.number||'';
   $('pfNick').value=data.profile.nickname||'';
   $('pfNotes').checked=data.profile.shareNotes!==false;
+  $('pfPhotos').checked=data.profile.sendPhotos!==false;
+  if(!$('rsNumber').value&&data.profile.number)$('rsNumber').value=data.profile.number;
   renderSyncState();
 }
 
@@ -1567,7 +1888,8 @@ function go(page){
   document.querySelectorAll('main section').forEach(s=>s.classList.add('hidden'));
   $(page).classList.remove('hidden');
   document.querySelectorAll('nav button').forEach(b=>b.classList.toggle('active',b.dataset.page===page));
-  if(page==='analysis')renderAnalysis();
+  if(page==='analysis'){renderAnalysis();pullMine(false)}
+  if(page==='home')pullMine(false);
   if(page==='observe')updateObserveHint();
   if(page==='think')renderThinkRef();
   if(page==='compare'){renderCompare();if(syncReady()&&Date.now()-(data.sync.lastClassPull||0)>180000)pullClass(false)}
@@ -1616,9 +1938,22 @@ function numStr(v){
   const n=Number(v);
   return Number.isFinite(n)&&n>=0&&n<10000?String(n):'';
 }
+const WEATHERS=['晴れ','くもり','雨','雪'];
+const ID_RE=/^[A-Za-z0-9_-]{1,60}$/;
+function tempStr(v){
+  if(v===''||v==null)return '';
+  const n=Number(v);
+  return Number.isFinite(n)&&n>=-30&&n<=60?String(Math.round(n*10)/10):'';
+}
 function cleanRecord(r,withText){
   const o={date:isDate(r&&r.date)?r.date:'',height:numStr(r&&r.height),leaves:numStr(r&&r.leaves),stem:numStr(r&&r.stem)};
-  if(withText){o.condition=String((r&&r.condition)||'').slice(0,40);o.notes=String((r&&r.notes)||'').slice(0,1000)}
+  if(withText){
+    o.condition=String((r&&r.condition)||'').slice(0,40);o.notes=String((r&&r.notes)||'').slice(0,1000);
+    const rid=String((r&&r.rid)??'');
+    if(ID_RE.test(rid))o.rid=rid;
+    o.weather=WEATHERS.includes(r&&r.weather)?r.weather:'';
+    o.temp=tempStr(r&&r.temp);
+  }
   return o;
 }
 function cleanPlant(p,withText){
@@ -1661,7 +1996,7 @@ function buildSubmission(){
     plants:data.plants.map(p=>{
       const m=ensureMeta(p);
       return {name:p,preset:m.preset,group:groupOf(p),startDate:m.startDate,germDate:m.germDate||'',
-        records:data.records.filter(r=>r.plant===p).map(r=>({date:r.date,height:r.height,leaves:r.leaves,stem:r.stem||'',condition:r.condition||'',notes:withNotes?(r.notes||''):''}))};
+        records:data.records.filter(r=>r.plant===p).map(r=>({rid:String(r.id),date:r.date,height:r.height,leaves:r.leaves,stem:r.stem||'',condition:r.condition||'',weather:r.weather||'',temp:r.temp??'',notes:withNotes?(r.notes||''):''}))};
     }),
     thoughts:withNotes?data.thoughts.slice(0,30):[]
   };
@@ -1799,31 +2134,56 @@ function renderTHome(){
   $('tsStale').textContent=stale+'人';
   $('tsCare').textContent=care+'人';
   $('tList').innerHTML=rows.join('')||'<span class="muted">この植物の記録はありません。</span>';
-  document.querySelectorAll('[data-student]').forEach(el=>el.addEventListener('click',()=>{tSelected=el.dataset.student;renderTDetail();renderTHome()}));
+  document.querySelectorAll('[data-student]').forEach(el=>el.addEventListener('click',()=>{if(tSelected!==el.dataset.student)tShowAll=false;tSelected=el.dataset.student;renderTDetail();renderTHome()}));
   renderTDetail();
+}
+function tCommentOf(s,rid){const m=s&&s.uid&&tdata.comments[s.uid];const c=m&&rid&&m[rid];return c&&c.text?c:null}
+function tPhotoOf(s,rid){const m=s&&s.uid&&tdata.photos[s.uid];const id=m&&rid&&m[rid];return typeof id==='string'&&ID_RE.test(id)?id:''}
+function tRecordHtml(s,pl,r,canWrite){
+  const c=tCommentOf(s,r.rid),ph=tPhotoOf(s,r.rid);
+  const wx=wxText(r);
+  let h=`<div class="muted" style="margin-top:6px">${esc(r.date)}（${isDate(pl.startDate)?daysBetween(pl.startDate,r.date)+'日目':''}）草丈 ${esc(r.height||'—')}cm・葉 ${esc(r.leaves||'—')}枚・茎 ${esc(r.stem||'—')}mm ／ ${esc(r.condition||'')}${wx?` ／ ${esc(wx)}`:''}${r.notes?`<br>　メモ：${esc(r.notes)}`:''}</div>`;
+  if(ph)h+=`<button class="smallbtn ghost" style="margin-top:6px" data-photo="${esc(ph)}">📷 写真を見る</button><img class="preview hidden" data-photo-img="${esc(ph)}" alt="観察写真">`;
+  if(canWrite&&r.rid){
+    h+=`<div class="cmtrow"><input data-cmt-in="${esc(r.rid)}" maxlength="200" placeholder="この記録への一言" value="${esc(c?c.text:'')}"><button class="smallbtn" data-cmt-save="${esc(r.rid)}" data-cmt-date="${esc(r.date)}" data-cmt-plant="${esc(pl.name||'')}">送る</button></div>`;
+  }else if(c){
+    h+=`<div class="tcomment">💬 ${esc(c.text)}</div>`;
+  }
+  return h;
 }
 function renderTDetail(){
   const box=$('tDetail');
   const s=tdata.students[tSelected];
   if(!s){box.classList.add('hidden');return}
   box.classList.remove('hidden');
+  const canWrite=tSyncReady()&&!s.sample&&ID_RE.test(String(s.uid||''));
+  let noRid=false;
   const plantHtml=s.plants.map(pl=>{
     const gd=germDaysOf(pl);
     const recs=pl.records.slice().sort((a,b)=>b.date.localeCompare(a.date));
+    if(recs.some(r=>!r.rid))noRid=true;
+    const shown=tShowAll?recs:recs.slice(0,6);
     return `<div class="record"><b>🌱 ${esc(pl.name||groupLabel(pl.group))}</b>（${esc(groupLabel(pl.group))}）
       <div class="muted">種まき ${esc(pl.startDate||'—')} ／ 発芽 ${esc(pl.germDate||'未記録')}${gd!=null?`（${gd}日）`:''} ／ 記録 ${recs.length}件</div>
-      ${recs.slice(0,6).map(r=>`<div class="muted" style="margin-top:4px">${esc(r.date)}（${isDate(pl.startDate)?daysBetween(pl.startDate,r.date)+'日目':''}）草丈 ${esc(r.height||'—')}cm・葉 ${esc(r.leaves||'—')}枚・茎 ${esc(r.stem||'—')}mm ／ ${esc(r.condition||'')}${r.notes?`<br>　メモ：${esc(r.notes)}`:''}</div>`).join('')}
-      ${recs.length>6?`<div class="muted">ほか ${recs.length-6}件</div>`:''}</div>`;
+      ${shown.map(r=>tRecordHtml(s,pl,r,canWrite)).join('')}
+      ${recs.length>shown.length?`<div class="muted" style="margin-top:6px">ほか ${recs.length-shown.length}件 <button class="smallbtn ghost" id="tShowAllBtn">すべて見る</button></div>`:''}</div>`;
   }).join('');
+  const cmtNote=canWrite?`<div class="muted" style="margin-top:6px">記録の下の欄に一言を書いて「送る」を押すと、児童のiPadに表示されます（空にして送ると消えます）。${noRid?'欄のない記録は前の版で送られたものです。児童がアプリを新しくして次に送ると書けるようになります。':''}</div>`
+    :(s.sample?'':`<div class="muted" style="margin-top:6px">コメントを書くには「データ」画面でスプレッドシートと連携してください。</div>`);
   const th=(s.thoughts||[]).slice(0,3).map(t=>`<div class="muted" style="margin-top:4px">${esc(t.date)} ${esc(t.symptom)}：仮説「${esc(t.hypothesis)}」／次に確かめること「${esc(t.action)}」</div>`).join('');
   box.innerHTML=`<div class="row"><h2 style="margin:0">${esc(sLabel(s))}</h2><button class="smallbtn ghost" id="tDetailClose">閉じる</button></div>
     <div class="muted">提出 ${esc((s.exportedAt||'').slice(0,10))}${s.className?` ／ ${esc(s.className)}`:''}</div>
-    ${plantHtml}${th?`<div class="record"><b>考察</b>${th}</div>`:''}
+    ${cmtNote}${plantHtml}${th?`<div class="record"><b>考察</b>${th}</div>`:''}
+    ${canWrite?`<div class="record"><b>記録をもどすコード</b><div class="muted">この児童のiPadの記録が消えたときに使います。コードは6けたで、24時間のあいだに1回だけ使えます。</div><button class="primary ghost" id="tRestoreCode">復元コードを出す</button><div id="tRestoreMsg" class="result"></div></div>`:''}
     <div class="btnrow"><button class="primary" id="tDetailGraph">クラスとグラフでくらべる</button><button class="primary danger" id="tDetailDel">この児童のデータを消す</button></div>`;
-  $('tDetailClose').onclick=()=>{tSelected='';renderTHome()};
+  $('tDetailClose').onclick=()=>{tSelected='';tShowAll=false;renderTHome()};
+  const all=$('tShowAllBtn');if(all)all.onclick=()=>{tShowAll=true;renderTDetail()};
+  box.querySelectorAll('[data-cmt-save]').forEach(b=>b.onclick=()=>tSaveComment(s,b));
+  box.querySelectorAll('[data-photo]').forEach(b=>b.onclick=()=>tShowPhoto(b));
+  const rc=$('tRestoreCode');if(rc)rc.onclick=()=>tMakeRestoreCode(s);
   $('tDetailGraph').onclick=()=>{
     const pl=s.plants[0];
-    if(pl){fillGroupSelect($('tgGroup'),false);$('tgGroup').value=pl.group}
+  if(pl){fillGroupSelect($('tgGroup'),false);$('tgGroup').value=pl.group}
     go('tGraph');
     $('tgStudent').value=s.plants.length?String(s.number)+'#0':'';
     renderTGraph();
@@ -1832,6 +2192,49 @@ function renderTDetail(){
     if(!confirm(`${sLabel(s)} のデータを消しますか？`))return;
     delete tdata.students[tSelected];tSelected='';tpersist();renderTHome();
   };
+}
+async function tSaveComment(s,btn){
+  const rid=btn.dataset.cmtSave;
+  const inp=[...$('tDetail').querySelectorAll('[data-cmt-in]')].find(x=>x.dataset.cmtIn===rid);
+  if(!inp)return;
+  const text=inp.value.trim().slice(0,200);
+  btn.disabled=true;btn.textContent='送信中';
+  try{
+    const j=await syncFetch(tdata.sync.url,{method:'POST',headers:{'Content-Type':'text/plain;charset=utf-8'},
+      body:JSON.stringify({key:tdata.sync.teacherKey,action:'comment',uid:s.uid,rid,text,number:s.number,date:btn.dataset.cmtDate||'',plant:btn.dataset.cmtPlant||''})});
+    const m=tdata.comments[s.uid]||(tdata.comments[s.uid]={});
+    if(text)m[rid]={text,at:String(j.at||new Date().toISOString())};else delete m[rid];
+    tpersist();
+    btn.textContent=text?'送りました':'消しました';
+    setTimeout(()=>{btn.textContent='送る';btn.disabled=false},1800);
+  }catch(e){
+    btn.textContent='送る';btn.disabled=false;
+    alert('コメントを送れませんでした：'+(e.code==='format'?'スプレッドシートのApps Scriptを新しいコードにしてください。':(e.message||'')));
+  }
+}
+async function tShowPhoto(btn){
+  const id=btn.dataset.photo;
+  const img=[...$('tDetail').querySelectorAll('[data-photo-img]')].find(x=>x.dataset.photoImg===id);
+  if(!img)return;
+  if(img.src&&!img.classList.contains('hidden')){img.classList.add('hidden');btn.textContent='📷 写真を見る';return}
+  btn.textContent='読みこみ中…';
+  try{
+    const j=await syncFetch(tdata.sync.url+'?mode=tphoto&key='+encodeURIComponent(tdata.sync.teacherKey)+'&id='+encodeURIComponent(id),{method:'GET'});
+    if(!isImg(j.image))throw new Error('写真の形がちがいます');
+    img.src=j.image;img.classList.remove('hidden');btn.textContent='📷 写真をとじる';
+  }catch(e){btn.textContent='📷 写真を見る';alert('写真を読みこめませんでした：'+(e.message||''))}
+}
+async function tMakeRestoreCode(s){
+  const msg=$('tRestoreMsg');
+  if(!confirm(`${sLabel(s)} の記録をもどすためのコードを出しますか？\nコードを知っている人は、この出席番号の記録をその端末に入れられます。本人にだけわたしてください。`))return;
+  msg.textContent='コードを作っています…';
+  try{
+    const j=await syncFetch(tdata.sync.url,{method:'POST',headers:{'Content-Type':'text/plain;charset=utf-8'},
+      body:JSON.stringify({key:tdata.sync.teacherKey,action:'restoreCode',number:s.number})});
+    const code=String(j.code||'');
+    if(!/^\d{6}$/.test(code))throw new Error('コードが作れませんでした');
+    msg.innerHTML=`<div class="codeshow">${esc(code)}</div>${esc(sLabel(s))} 用（${esc(fmtTime(j.expires))} まで・1回だけ）。児童のアプリの「クラス比較」→「記録をもどす（iPadのデータが消えたとき）」に、出席番号といっしょに入れてもらってください。`;
+  }catch(e){msg.textContent='コードを出せませんでした：'+(e.code==='format'?'スプレッドシートのApps Scriptを新しいコードにしてください。':(e.message||''))}
 }
 function renderTGraph(){
   fillGroupSelect($('tgGroup'),false);
@@ -1883,16 +2286,16 @@ function importSubmissions(objs){
   if(errors.length)msg+=`<br><span style="color:#9b1c1c">読みこめなかったもの：${errors.map(esc).join('、')}</span>`;
   $('tImportMsg').innerHTML=msg;
 }
-function csvCell(v){v=String(v??'');return /[",\n\r]/.test(v)?'"'+v.replace(/"/g,'""')+'"':v}
+function csvCell(v){v=String(v??'');if(/^[=+\-@\t\r]/.test(v)&&!/^-?\d+(\.\d+)?$/.test(v))v="'"+v;return /[",\n\r]/.test(v)?'"'+v.replace(/"/g,'""')+'"':v}
 function buildCsv(){
-  const head=['出席番号','ニックネーム','植物','種類','種まき日','発芽日','発芽までの日数','観察日','種まきから何日目','草丈cm','葉の枚数','茎の太さmm','様子','メモ'];
+  const head=['出席番号','ニックネーム','植物','種類','種まき日','発芽日','発芽までの日数','観察日','種まきから何日目','草丈cm','葉の枚数','茎の太さmm','様子','メモ','天気','気温℃','写真','先生コメント'];
   const rows=[head];
   studentsSorted().forEach(s=>s.plants.forEach(pl=>{
     const gd=germDaysOf(pl);
     const base=[s.number,s.nickname,pl.name,groupLabel(pl.group),pl.startDate,pl.germDate,gd??''];
     const recs=pl.records.slice().sort((a,b)=>a.date.localeCompare(b.date));
-    if(!recs.length)rows.push([...base,'','','','','','','']);
-    recs.forEach(r=>rows.push([...base,r.date,isDate(pl.startDate)?daysBetween(pl.startDate,r.date):'',r.height,r.leaves,r.stem,r.condition,r.notes]));
+    if(!recs.length)rows.push([...base,'','','','','','','','','','','']);
+    recs.forEach(r=>{const c=tCommentOf(s,r.rid);rows.push([...base,r.date,isDate(pl.startDate)?daysBetween(pl.startDate,r.date):'',r.height,r.leaves,r.stem,r.condition,r.notes,r.weather||'',r.temp??'',tPhotoOf(s,r.rid)?'あり':'',c?c.text:''])});
   }));
   return '\ufeff'+rows.map(r=>r.map(csvCell).join(',')).join('\r\n');
 }
@@ -1942,7 +2345,11 @@ $('photo').addEventListener('change',e=>{
   const f=e.target.files[0];
   if(!f){photoData='';$('photoPreview').classList.add('hidden');return}
   const reader=new FileReader();
-  reader.onload=()=>{photoData=reader.result;$('photoPreview').src=photoData;$('photoPreview').classList.remove('hidden')};
+  reader.onload=async()=>{
+    const small=await shrinkImage(reader.result,PHOTO_MAX,PHOTO_Q);
+    photoData=small||reader.result;
+    $('photoPreview').src=photoData;$('photoPreview').classList.remove('hidden');
+  };
   reader.readAsDataURL(f);
 });
 
@@ -1965,12 +2372,14 @@ $('save').addEventListener('click',()=>{
       leaves:$('leaves').value,
       stem:$('stem').value,
       condition:$('condition').value,
+      weather:WEATHERS.includes($('weather').value)?$('weather').value:'',
+      temp:tempStr($('temp').value),
       notes:$('notes').value,
       photo:photoData
     });
   }
   persist();
-  ['height','leaves','stem','notes','photo'].forEach(id=>$(id).value='');
+  ['height','leaves','stem','notes','photo','temp'].forEach(id=>$(id).value='');
   $('germToday').checked=false;
   photoData='';
   $('photoPreview').classList.add('hidden');
@@ -2093,6 +2502,7 @@ document.querySelectorAll('[data-cmp-metric]').forEach(b=>b.addEventListener('cl
 ['cmpOwn','cmpMean','cmpAll','cmpSpread'].forEach(id=>$(id).addEventListener('change',renderCompare));
 ['pfClass','pfNumber','pfNick'].forEach(id=>$(id).addEventListener('change',saveProfile));
 $('pfNotes').addEventListener('change',()=>{data.profile.shareNotes=$('pfNotes').checked;persist()});
+$('pfPhotos').addEventListener('change',()=>{data.profile.sendPhotos=$('pfPhotos').checked;persist()});
 $('exportShare').classList.toggle('hidden',!canShareFiles());
 $('exportFile').addEventListener('click',()=>{
   if(!checkProfile())return;
@@ -2230,7 +2640,7 @@ $('tPassSave').addEventListener('click',()=>{
 });
 $('tClearAll').addEventListener('click',()=>{
   if(!confirm('この端末に読みこんだ児童のデータをすべて消しますか？元にはもどせません。'))return;
-  tdata.students={};tSelected='';tpersist();alert('消しました');
+  tdata.students={};tdata.comments={};tdata.photos={};tSelected='';tpersist();alert('消しました');
 });
 $('tExit').addEventListener('click',enterStudent);
 
@@ -2243,7 +2653,10 @@ window.addEventListener('resize',()=>{
 // ---------- スプレッドシート連携（児童） ----------
 var SYNC_URL_RE=/^https:\/\/script\.google\.com\/(?:a\/macros\/[A-Za-z0-9.-]+|macros)\/s\/[A-Za-z0-9_-]+\/exec$/;
 var syncTimer=null,syncBusy=false,syncAgain=false,retryTimer=null,toastTimer=null;
-var SYNC_ERR={key:'合言葉が合いません。先生にもう一度「参加リンク」をもらってください。',busy:'先生のシートがこみあっています。',size:'記録が多すぎて送れません。先生に相談してください。',format:'送ったデータの形がちがいます。',server:'先生のシートでエラーが起きました。'};
+var SYNC_ERR={key:'合言葉が合いません。先生にもう一度「参加リンク」をもらってください。',busy:'先生のシートがこみあっています。',size:'記録が多すぎて送れません。先生に相談してください。',format:'送ったデータの形がちがいます。',server:'先生のシートでエラーが起きました。',
+  code:'復元コードがちがうか、時間が過ぎています。先生にもう一度コードをもらってください。',none:'先生のシートに、この出席番号の記録が見つかりませんでした。',
+  photo:'写真の形がちがうので送れませんでした。',photomax:'写真が多すぎて送れません。先生に相談してください。',nouid:'記録がまだ先生に届いていないので、写真はあとで送ります。'};
+var mineBusy=false;
 function syncReady(){return !!(data.sync&&data.sync.url&&data.sync.key)}
 function hasNumber(){const n=Number(data.profile.number);return n>=1&&n<=99}
 function scheduleSync(){
@@ -2267,7 +2680,7 @@ async function syncFetch(url,opt){
   const txt=await res.text();
   let j;
   try{j=JSON.parse(txt)}catch(e){throw new Error('送り先から思った返事が来ませんでした。URLと、公開のときの「アクセスできるユーザー：全員」を確かめてください。')}
-  if(j&&j.ok===false)throw new Error(SYNC_ERR[j.error]||'送り先がことわりました。');
+  if(j&&j.ok===false){const err=new Error(SYNC_ERR[j.error]||'送り先がことわりました。');err.code=String(j.error||'');throw err}
   return j;
 }
 function subForSync(){
@@ -2275,27 +2688,185 @@ function subForSync(){
   if(!s.className)s.className=data.sync.className||'';
   return s;
 }
+function photoQueue(){
+  if(data.profile.sendPhotos===false)return [];
+  return data.records.filter(r=>r.photo&&!r.photoSent&&isDate(r.date)&&ID_RE.test(String(r.id)));
+}
+// 写真を1枚ずつ送る（1回に10枚まで）
+async function sendPhotos(){
+  let sent=0;
+  for(const r of photoQueue().slice(0,10)){
+    const img=await shrinkImage(r.photo,PHOTO_MAX,PHOTO_Q);
+    if(!img){r.photoSent='skip';saveLocal();continue}
+    renderSyncState(`写真を送っています…（${sent+1}枚目）`);
+    try{
+      await syncFetch(data.sync.url,{method:'POST',headers:{'Content-Type':'text/plain;charset=utf-8'},
+        body:JSON.stringify({key:data.sync.key,action:'photo',uid:myUid,rid:String(r.id),date:r.date,plant:r.plant,image:img})});
+      r.photoSent=true;sent++;saveLocal();
+    }catch(e){
+      if(e.code==='photo'){r.photoSent='skip';saveLocal();continue}
+      if(e.code==='format')return {sent,old:true}; // 先生のスクリプトがまだ写真に対応していない
+      throw e;
+    }
+  }
+  return {sent,more:photoQueue().length>0};
+}
 async function runSync(manual){
   if(!syncReady())return false;
   if(!hasNumber()){if(manual)alert('出席番号を入れてください（1〜99）');renderSyncState();return false}
   if(syncBusy){syncAgain=true;return false}
   const sub=subForSync();
   const h=strHash(JSON.stringify({...sub,exportedAt:''}));
-  if(!manual&&h===data.sync.lastHash&&!data.sync.pending)return true;
+  const needSub=manual||h!==data.sync.lastHash||data.sync.pending;
+  const needPhotos=photoQueue().length>0;
+  if(!needSub&&!needPhotos)return true;
   syncBusy=true;renderSyncState('先生に送っています…');
+  let more=false;
   try{
-    await syncFetch(data.sync.url,{method:'POST',headers:{'Content-Type':'text/plain;charset=utf-8'},body:JSON.stringify({key:data.sync.key,submission:sub})});
-    Object.assign(data.sync,{lastHash:h,lastOk:new Date().toISOString(),pending:false,lastErr:''});
-    saveLocal();stopRetry();toast('先生に送りました');
+    if(needSub){
+      await syncFetch(data.sync.url,{method:'POST',headers:{'Content-Type':'text/plain;charset=utf-8'},body:JSON.stringify({key:data.sync.key,submission:sub})});
+      Object.assign(data.sync,{lastHash:h,lastOk:new Date().toISOString(),pending:false,lastErr:''});
+      saveLocal();
+    }
+    const ph=needPhotos?await sendPhotos():{sent:0};
+    more=!!ph.more;
+    Object.assign(data.sync,{lastOk:new Date().toISOString(),pending:false,lastErr:''});
+    saveLocal();stopRetry();
+    if(needSub||ph.sent)toast(ph.sent?`先生に送りました（写真 ${ph.sent}枚）`:'先生に送りました');
+    if(needSub)setTimeout(()=>pullMine(true),1500);
   }catch(e){
     Object.assign(data.sync,{pending:true,lastErr:e.message||''});
     saveLocal();startRetry();
     toast(manual?'送れませんでした：'+(e.message||''):'送れませんでした。あとでもう一度送ります');
   }finally{
     syncBusy=false;renderSyncState();
-    if(syncAgain){syncAgain=false;scheduleSync()}
+    if(syncAgain||more){syncAgain=false;scheduleSync()}
   }
   return !data.sync.pending;
+}
+// 自分あての先生コメントと、送ってある写真の一覧を読む
+async function pullMine(force){
+  if(!syncReady()||mineBusy)return false;
+  if(!force&&Date.now()-(data.sync.lastMine||0)<120000)return false;
+  mineBusy=true;
+  try{
+    const u=data.sync.url+'?mode=mine&key='+encodeURIComponent(data.sync.key)+'&me='+encodeURIComponent(myUid);
+    const j=await syncFetch(u,{method:'GET'});
+    if(!j||j.type!=='plantlab-mine')return false;
+    data.sync.lastMine=Date.now();
+    const next={};let fresh=0;
+    (Array.isArray(j.comments)?j.comments:[]).slice(0,2000).forEach(c=>{
+      const rid=String((c&&c.rid)||''),text=String((c&&c.text)||'').slice(0,200);
+      if(!ID_RE.test(rid)||!text)return;
+      next[rid]={text,at:String((c&&c.at)||'').slice(0,40)};
+      const old=data.comments[rid];
+      if(!old||old.text!==text)fresh++;
+    });
+    data.comments=next;
+    const sentIds=new Set((Array.isArray(j.photos)?j.photos:[]).map(f=>String((f&&f.rid)||'')));
+    data.records.forEach(r=>{if(r.photo&&!r.photoSent&&sentIds.has(String(r.id)))r.photoSent=true});
+    saveLocal();
+    if(fresh)toast('先生からコメントが届きました');
+    renderHome();
+    if(!$('analysis').classList.contains('hidden'))renderAnalysis();
+    return j;
+  }catch(e){return false}
+  finally{mineBusy=false}
+}
+// 先生のシートから自分の記録をもどす
+function mergeRestored(sub,uid){
+  let added=0,plantsAdded=0,thoughtsAdded=0;
+  const wasEmpty=!data.records.length&&!data.thoughts.length&&data.plants.length===1;
+  const ids=new Set(data.records.map(r=>String(r.id)));
+  const keyOf=(plant,r)=>[plant,r.date,r.height,r.leaves,r.stem].join('|');
+  const same=new Set(data.records.map(r=>keyOf(r.plant,r)));
+  let base=Date.now();
+  sub.plants.forEach(pl=>{
+    const name=pl.name||groupLabel(pl.group);
+    if(!name)return;
+    if(!data.plants.includes(name)){data.plants.push(name);plantsAdded++}
+    if(!data.plantMeta[name]){
+      const p=PRESETS[pl.preset]||PRESETS.custom;
+      data.plantMeta[name]={preset:PRESETS[pl.preset]?pl.preset:'custom',startDate:pl.startDate||(pl.records[0]&&pl.records[0].date)||today(),germDate:pl.germDate||'',
+        modelType:p.modelType,K:p.K,leafK:p.leafK,r:p.r,t0:p.t0,h0:p.h0,v:p.v,leafV:p.leafV};
+    }else if(!data.plantMeta[name].germDate&&pl.germDate)data.plantMeta[name].germDate=pl.germDate;
+    pl.records.forEach(r=>{
+      if(r.rid&&ids.has(r.rid))return;
+      if(same.has(keyOf(name,r)))return;
+      let id=r.rid&&!ids.has(r.rid)?(/^\d{1,15}$/.test(r.rid)?Number(r.rid):r.rid):base++;
+      while(ids.has(String(id)))id=base++;
+      ids.add(String(id));same.add(keyOf(name,r));
+      data.records.push({id,plant:name,date:r.date,height:r.height,leaves:r.leaves,stem:r.stem||'',condition:r.condition||'元気',weather:r.weather||'',temp:r.temp||'',notes:r.notes||'',photo:''});
+      added++;
+    });
+  });
+  const tk=t=>[t.date,t.hypothesis].join('|');
+  const tseen=new Set(data.thoughts.map(tk));
+  sub.thoughts.forEach(t=>{if(t.date&&!tseen.has(tk(t))){data.thoughts.push(t);tseen.add(tk(t));thoughtsAdded++}});
+  data.thoughts.sort((a,b)=>String(b.date).localeCompare(String(a.date)));
+  // まっさらな端末に最初からある空の「ミニトマト」は、もどした植物にないなら消す
+  if(wasEmpty&&plantsAdded&&data.plants.length>1&&data.plants[0]==='ミニトマト'&&!sub.plants.some(pl=>pl.name==='ミニトマト')
+    &&!data.records.some(r=>r.plant==='ミニトマト')){data.plants.shift();delete data.plantMeta['ミニトマト']}
+  if(sub.number)data.profile.number=String(sub.number);
+  if(sub.nickname&&!data.profile.nickname)data.profile.nickname=sub.nickname;
+  if(sub.className&&!data.profile.className)data.profile.className=sub.className;
+  data.profile.uid=uid;myUid=uid;
+  Object.assign(data.sync,{lastHash:'',pending:false,lastErr:'',lastMine:0});
+  saveLocal();
+  return {added,plantsAdded,thoughtsAdded};
+}
+async function restorePhotos(msgEl){
+  const j=await pullMine(true);
+  if(!j||!Array.isArray(j.photos))return 0;
+  let got=0;
+  for(const f of j.photos.slice(0,300)){
+    const rid=String((f&&f.rid)||''),id=String((f&&f.id)||'');
+    const r=data.records.find(x=>String(x.id)===rid);
+    if(!r||r.photo||!ID_RE.test(id))continue;
+    if(msgEl)msgEl.dataset.photo=String(got+1);
+    try{
+      const p=await syncFetch(data.sync.url+'?mode=photo&key='+encodeURIComponent(data.sync.key)+'&me='+encodeURIComponent(myUid)+'&id='+encodeURIComponent(id),{method:'GET'});
+      if(!isImg(p.image))continue;
+      r.photo=p.image;r.photoSent=true;
+      try{localStorage.setItem(KEY,JSON.stringify(data))}
+      catch(e){r.photo='';r.photoSent=false;saveLocal();return -got-1}
+      got++;
+    }catch(e){}
+  }
+  return got;
+}
+async function restoreRecords(){
+  const msg=$('rsMsg');
+  if(!syncReady()){msg.textContent='先に先生の参加リンクを開いて（または上の「参加コード」を入れて）、クラスに参加してください。';return}
+  const num=Math.round(Number($('rsNumber').value)),code=String($('rsCode').value||'').replace(/\s/g,'');
+  if(!(num>=1&&num<=99)){msg.textContent='出席番号を入れてください（1〜99）';return}
+  if(!/^\d{6}$/.test(code)){msg.textContent='復元コードは6けたの数字です。先生に聞いてください。';return}
+  if(syncBusy){msg.textContent='いま先生に送っているところです。少し待ってからもう一度押してください。';return}
+  $('rsGo').disabled=true;msg.textContent='先生のシートからさがしています…';
+  try{
+    let j;
+    try{
+      j=await syncFetch(data.sync.url,{method:'POST',headers:{'Content-Type':'text/plain;charset=utf-8'},
+        body:JSON.stringify({key:data.sync.key,action:'restore',number:num,code,uid:myUid})});
+    }catch(e){
+      msg.textContent='もどせませんでした：'+(e.code==='format'?'先生のスクリプトがまだ新しくなっていないようです。先生に伝えてください。':(e.message||''));
+      return;
+    }
+    const uid=String((j&&j.uid)||'');
+    let sub;
+    try{sub=cleanSubmission(j&&j.submission)}catch(e){msg.textContent='もどせませんでした：届いたデータの形がちがいます。';return}
+    if(!ID_RE.test(uid)){msg.textContent='もどせませんでした：届いたデータの形がちがいます。';return}
+    const r=mergeRestored(sub,uid);
+    $('rsCode').value='';
+    render();
+    msg.innerHTML=`<b>記録を ${r.added}件もどしました。</b>${r.plantsAdded?`植物 ${r.plantsAdded}つ、`:''}${r.thoughtsAdded?`考察 ${r.thoughtsAdded}件も入れました。`:''}写真をさがしています…`;
+    const got=await restorePhotos(msg);
+    const full=got<0;
+    const n=full?-got-1:got;
+    msg.innerHTML=`<b>記録を ${r.added}件もどしました。</b>${r.plantsAdded?`植物 ${r.plantsAdded}つ、`:''}${r.thoughtsAdded?`考察 ${r.thoughtsAdded}件も入れました。`:''}${n?`写真 ${n}枚ももどしました。`:''}${full?'<br>端末の保存場所がいっぱいになったので、残りの写真はもどしていません。':''}`;
+    render();renderSyncState();
+    runSync(false);
+  }finally{$('rsGo').disabled=false}
 }
 function startRetry(){if(!retryTimer)retryTimer=setInterval(()=>{if(data.sync.pending&&navigator.onLine!==false)runSync(false)},120000)}
 function stopRetry(){if(retryTimer){clearInterval(retryTimer);retryTimer=null}}
@@ -2324,7 +2895,7 @@ function cleanJoin(o){
 function applyJoin(j,askFirst){
   const s=data.sync;
   if(s.url===j.url&&s.key===j.key)return 'same';
-  if(askFirst&&!confirm(`「${j.className||'クラス'}」に参加しますか？\n参加すると、記録を保存したときに先生のGoogleスプレッドシートへ送ります（写真は送りません）。`))return 'cancel';
+  if(askFirst&&!confirm(`「${j.className||'クラス'}」に参加しますか？\n参加すると、記録を保存したときに先生のGoogleスプレッドシートへ送ります（写真は小さくして先生のGoogleドライブへ送ります。送らない設定は「クラス比較」画面でできます）。`))return 'cancel';
   Object.assign(s,{url:j.url,key:j.key,className:j.className,lastHash:'',lastOk:'',pending:false,lastErr:'',lastClassPull:0});
   if(!data.profile.className&&j.className)data.profile.className=j.className;
   saveLocal();
@@ -2369,13 +2940,14 @@ $('syncJoinGo').addEventListener('click',()=>{
 });
 $('syncLeave').addEventListener('click',()=>{
   if(!confirm('先生のスプレッドシートに送るのをやめますか？（これまでに送った記録は先生のシートに残ります）'))return;
-  Object.assign(data.sync,{url:'',key:'',className:'',lastHash:'',lastOk:'',pending:false,lastErr:'',lastClassPull:0});
+  Object.assign(data.sync,{url:'',key:'',className:'',lastHash:'',lastOk:'',pending:false,lastErr:'',lastClassPull:0,lastMine:0});
   saveLocal();stopRetry();renderSyncState();
   $('syncJoinMsg').textContent='送るのをやめました。';
 });
 $('classSync').addEventListener('click',()=>pullClass(true));
+$('rsGo').addEventListener('click',restoreRecords);
 window.addEventListener('online',()=>{if(data.sync.pending)runSync(false)});
-document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible'&&data.sync.pending)runSync(false)});
+document.addEventListener('visibilitychange',()=>{if(document.visibilityState!=='visible')return;if(data.sync.pending)runSync(false);pullMine(false)});
 
 // ---------- スプレッドシート連携（先生） ----------
 function tSyncReady(){const s=tdata.sync;return !!(s&&s.url&&s.teacherKey)}
@@ -2388,6 +2960,24 @@ async function tPull(manual){
     const subs=Array.isArray(j.submissions)?j.submissions:[];
     if(!tdata.className&&j.className)tdata.className=String(j.className).slice(0,30);
     importSubmissions(subs.map((o,i)=>({obj:o,src:'シートの'+(i+1)+'人目'})));
+    if(Array.isArray(j.comments)){
+      const cm={};
+      j.comments.slice(0,20000).forEach(c=>{
+        const uid=String((c&&c.uid)||''),rid=String((c&&c.rid)||''),text=String((c&&c.text)||'').slice(0,200);
+        if(!ID_RE.test(uid)||!ID_RE.test(rid)||!text)return;
+        (cm[uid]||(cm[uid]={}))[rid]={text,at:String((c&&c.at)||'').slice(0,40)};
+      });
+      tdata.comments=cm;
+    }
+    if(Array.isArray(j.photos)){
+      const pm={};
+      j.photos.slice(0,20000).forEach(f=>{
+        const uid=String((f&&f.uid)||''),rid=String((f&&f.rid)||''),id=String((f&&f.id)||'');
+        if(!ID_RE.test(uid)||!ID_RE.test(rid)||!ID_RE.test(id))return;
+        (pm[uid]||(pm[uid]={}))[rid]=id;
+      });
+      tdata.photos=pm;
+    }
     tdata.sync.lastPull=Date.now();tpersist();
     msgEl.innerHTML=`スプレッドシートから ${subs.length}人分を読みこみました（${fmtTime(new Date().toISOString())}）。`;
     if(!$('tHome').classList.contains('hidden'))renderTHome();
@@ -2453,6 +3043,8 @@ renderSyncState();
   enterStudent();go('compare');afterJoin();
 })();
 if(data.sync.pending){startRetry();setTimeout(()=>runSync(false),2000)}
+else if(syncReady()&&hasNumber())setTimeout(()=>runSync(false),2500);
+if(syncReady())setTimeout(()=>pullMine(true),3500);
 })();
 </script>
 </body></html>
