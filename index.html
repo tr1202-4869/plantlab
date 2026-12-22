@@ -6,7 +6,7 @@
 <meta name="theme-color" content="#1f5f3d">
 <title>Plant Lab</title>
 <style>
-/* 配色：文字と背景は4.5:1以上。グラフは「自分＝青の実線と点」「くらべるもの（理論値・クラス平均）＝朱色の点線」で、色だけにたよらず線の形でも分ける（Okabe-Ito / CUD 推奨配色） */
+/* 配色：文字と背景は4.5:1以上。グラフは「自分＝青の実線と点」「くらべるもの（クラス平均）＝朱色の点線」で、色だけにたよらず線の形でも分ける（Okabe-Ito / CUD 推奨配色） */
 :root{--green:#1f5f3d;--pale:#eaf4ed;--amber:#b45309;--amber-pale:#fef3c7;--blue:#0072b2;--blue-pale:#e3eff8;--own:#0072b2;--own-pale:#e3eff8;--ref:#d55e00;--ref-text:#a84a00;--ref-pale:#fdebdc;--ink:#203128;--muted:#4d5b53;--line:#dce7df;--edge:#7a8880;--bg:#f5f8f5;--navy:#2f4a6b;--navy-pale:#e5ebf3}
 *{box-sizing:border-box}
 body{margin:0;background:var(--bg);color:var(--ink);font-family:-apple-system,BlinkMacSystemFont,"Hiragino Kaku Gothic ProN",Meiryo,sans-serif;padding-bottom:calc(82px + env(safe-area-inset-bottom))}
@@ -35,7 +35,7 @@ h1{font-size:22px;margin:5px 0 14px}h2{font-size:17px;margin:0 0 10px}
 .stat small{display:block;font-size:11px;color:var(--muted);margin-top:2px}
 label{display:block;font-size:13px;font-weight:700;margin:12px 0 5px}
 input::placeholder,textarea::placeholder{color:#5f6b64;opacity:1}
-input,select,textarea{width:100%;font:inherit;font-size:16px;border:1px solid var(--edge);border-radius:10px;padding:11px;background:#fff;color:var(--ink)}
+input,select,textarea{max-width:100%;min-width:0;width:100%;font:inherit;font-size:16px;border:1px solid var(--edge);border-radius:10px;padding:11px;background:#fff;color:var(--ink)}
 textarea{min-height:88px;resize:vertical}
 textarea.code{min-height:70px;font-family:ui-monospace,Menlo,monospace;font-size:12px}
 button.primary,.smallbtn{border:0;border-radius:11px;background:var(--green);color:#fff;font-weight:750;font-size:15px;padding:12px 15px;width:100%;margin-top:13px;cursor:pointer}
@@ -50,9 +50,23 @@ button:disabled{opacity:.6;cursor:default}
 .smallbtn{width:auto;font-size:13px;padding:8px 11px;margin:0}
 .smallbtn.ghost{background:var(--pale);color:var(--green);box-shadow:inset 0 0 0 2px var(--green)}
 .btnrow{display:flex;flex-wrap:wrap;gap:8px;margin-top:12px}
+.bignum{font-size:28px;font-weight:800;text-align:center;letter-spacing:2px}
+.jointitle{font-size:18px;font-weight:750;margin:0 0 8px}
+.syncline{display:flex;align-items:center;gap:6px;flex-wrap:wrap;font-size:13px;line-height:1.5;margin:-4px 0 12px}
+.syncline .smallbtn{margin-left:auto}
+.easysteps{margin:10px 0 0;padding-left:1.3em}
+.easysteps li{margin:0 0 14px;line-height:1.6}
+.easysteps .smallbtn,.easysteps button.primary{margin-top:6px}
+#shManual>summary{font-weight:800;font-size:15px;margin-top:12px}.warnline{background:var(--amber-pale);border-radius:10px;padding:9px 11px;margin:8px 0 0;font-size:14px}.okbox{background:#eef7f1;border:2px solid var(--own);border-radius:12px;padding:11px 12px;font-size:14px;line-height:1.6;margin-top:10px}
+.itembar{display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;margin-top:12px}
+.itemgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:2px 10px}
+.itemgrid .checkline,.itemrow .checkline{margin:4px 0}
+.itemrow{display:grid;grid-template-columns:auto 1fr 6em;gap:6px;align-items:center;margin:4px 0}
+.itemrow input[type=text]{padding:8px 9px;font-size:14px;margin:0}
 .btnrow button.primary{flex:1 1 140px;margin-top:0}
 .row{display:flex;align-items:center;justify-content:space-between;gap:10px}
-.grid2{display:grid;grid-template-columns:repeat(2,1fr);gap:10px}
+.grid2{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}.grid2>*,.row>*{min-width:0}.record{overflow-wrap:anywhere}
+@media (max-width:360px){.grid2{grid-template-columns:minmax(0,1fr)}}
 .plant{font-weight:800}
 .tag{background:var(--pale);color:var(--green);font-size:11px;padding:4px 8px;border-radius:99px;font-weight:700;white-space:nowrap;display:inline-block}
 .tag.amber{background:var(--amber-pale);color:#92400e}
@@ -134,6 +148,21 @@ ol.steps li{margin-bottom:4px}
 </div>
 </section>
 
+<!-- ========== 参加リンクを開いたとき ========== -->
+<section id="joinScreen" class="hidden">
+<h1>クラスに参加する</h1>
+<div class="card">
+  <p class="jointitle">「<span id="jnClass"></span>」に参加します</p>
+  <label for="jnNumber">出席番号</label>
+  <input id="jnNumber" class="bignum" type="number" min="1" max="99" inputmode="numeric" placeholder="例：5">
+  <p class="muted">名前は入れません。出席番号を入れて「参加する」をおすだけです。記録を保存すると、自動で先生に届きます。</p>
+  <label class="checkline"><input type="checkbox" id="jnPhotos" checked><span>写真も先生に送る（小さくして、先生のGoogleドライブに入ります。顔や名札が写らないようにしてね）</span></label>
+  <button class="primary" id="jnGo">参加する</button>
+  <div id="jnMsg" class="result"></div>
+  <button class="smallbtn ghost" id="jnCancel" type="button" style="margin-top:14px">参加しない</button>
+</div>
+</section>
+
 <!-- ========== 先生の入口 ========== -->
 <section id="tLogin" class="hidden">
 <h1>先生用の画面</h1>
@@ -157,6 +186,7 @@ ol.steps li{margin-bottom:4px}
 <!-- ========== 児童：ホーム ========== -->
 <section id="home" class="hidden">
 <h1>今日の栽培</h1>
+<div id="homeSync" class="syncline hidden"></div>
 <div class="card">
   <div class="row">
     <div>
@@ -168,11 +198,11 @@ ol.steps li{margin-bottom:4px}
   </div>
   <div class="statrow" style="margin-top:14px">
     <div class="stat own"><span class="muted">最新の草丈（実測）</span><b id="homeHeight">— cm</b><small id="homeHeightDiff">記録待ち</small></div>
-    <div class="stat ref"><span class="muted">今日の理論値（目安）</span><b id="homeTheory">— cm</b><small id="homeTheoryNote">標準曲線より</small></div>
+    <div class="stat"><span class="muted">前回からののび</span><b id="homeGrowth">— cm</b><small id="homeGrowthNote">草丈を2回記録すると出ます</small></div>
   </div>
   <div class="statrow" style="margin-top:10px">
     <div class="stat"><span class="muted">観察記録</span><b id="homeCount">0 件</b></div>
-    <div class="stat"><span class="muted">理論値との達成率</span><b id="homeRatio">— %</b></div>
+    <div class="stat"><span class="muted">最新の葉の枚数</span><b id="homeLeaves">— 枚</b><small id="homeLeavesNote"></small></div>
   </div>
 </div>
 <div class="card hidden" id="homeComments"><h2>💬 先生からのコメント</h2><div id="commentList"></div></div>
@@ -187,11 +217,22 @@ ol.steps li{margin-bottom:4px}
   <div id="editBanner" class="info hidden"><b id="editTitle"></b><br><button class="smallbtn ghost" id="editCancel" type="button" style="margin-top:6px">直すのをやめる</button></div>
   <label>植物</label><select id="plantSelect"></select>
   <label>観察日</label><input id="date" type="date">
-  <div id="observeTheoryHint" class="info" style="margin-top:10px"></div>
+  <div id="observeDayHint" class="info" style="margin-top:10px"></div>
   <label class="checkline"><input type="checkbox" id="germToday"><span>この日、芽が出ているのを<b>はじめて</b>見つけた（発芽日として記録する）<br><span class="muted" id="germTodayNote"></span></span></label>
-  <label>草丈（cm）</label><input id="height" type="number" min="0" step="0.1" inputmode="decimal" placeholder="例：12.5">
-  <label>葉の枚数</label><input id="leaves" type="number" min="0" step="1" inputmode="numeric" placeholder="例：6">
-  <label>茎の太さ（mm）</label><input id="stem" type="number" min="0" step="0.1" inputmode="decimal" placeholder="例：2.5">
+  <div class="itembar"><span class="muted" id="itemSummary"></span><button class="smallbtn ghost" id="itemEdit" type="button">⚙ 観察の項目を変える</button></div>
+  <div id="itemPanel" class="info hidden" style="margin-top:8px">
+    <b id="itemTitle"></b>
+    <p class="muted" style="margin:4px 0 6px">チェックを外した項目は、この植物の「記録する」に出なくなります。前に入れた数は消えず、グラフでも見られます。</p>
+    <div id="itemChecks" class="itemgrid"></div>
+    <b style="display:block;margin-top:10px">自分で決める項目（3つまで・どの植物にも出ます）</b>
+    <p class="muted" id="itemCustomNote" style="margin:4px 0 6px">名前を入れると項目がふえます。名前を消すと項目がなくなります（前に入れた数は消えません）。</p>
+    <div id="itemCustom"></div>
+    <div class="btnrow"><button class="primary" id="itemSave" type="button">この項目で記録する</button><button class="smallbtn ghost" id="itemCancel" type="button">やめる</button></div>
+    <div id="itemMsg" class="result"></div>
+  </div>
+  <div id="x_height"><label>草丈（cm）</label><input id="height" type="number" min="0" step="0.1" inputmode="decimal" placeholder="例：12.5"></div>
+  <div id="x_leaves"><label>葉の枚数</label><input id="leaves" type="number" min="0" step="1" inputmode="numeric" placeholder="例：6"></div>
+  <div id="x_stem"><label>茎の太さ（mm）</label><input id="stem" type="number" min="0" step="0.1" inputmode="decimal" placeholder="例：2.5"></div>
   <div id="extraFields" class="hidden">
     <div class="grid2">
       <div id="x_fruits"><label>実の数（個）</label><input id="fruits" type="number" min="0" step="1" inputmode="numeric" placeholder="例：8"></div>
@@ -239,6 +280,7 @@ ol.steps li{margin-bottom:4px}
   <div class="seg" role="tablist">
     <button id="metricHeight" data-an-metric="height" class="active" type="button">草丈（cm）</button>
     <button id="metricLeaves" data-an-metric="leaves" type="button">葉の枚数（枚）</button>
+    <button id="metricStem" data-an-metric="stem" type="button">茎の太さ（mm）</button>
     <button id="metricFruits" data-an-metric="fruits" class="hidden" type="button">実の数（個）</button>
     <button id="metricBrix" data-an-metric="brix" class="hidden" type="button">糖度（%）</button>
     <button id="metricFlowers" data-an-metric="flowers" class="hidden" type="button">花の数（個）</button>
@@ -246,30 +288,23 @@ ol.steps li{margin-bottom:4px}
     <button id="metricC2" data-an-metric="c2" class="hidden" type="button">項目2</button>
     <button id="metricC3" data-an-metric="c3" class="hidden" type="button">項目3</button>
   </div>
-  <div class="checks" id="anChecks">
-    <label><input type="checkbox" id="showTheory" checked>理論値を表示</label>
-    <label><input type="checkbox" id="showBand" checked>標準範囲（±15%）</label>
-    <label><input type="checkbox" id="showForecast" checked>14日先まで予測</label>
-  </div>
   <div class="legend">
     <span><i class="dot" style="background:var(--own)"></i>実測値（自分）</span>
-    <span id="anLegTheory"><i class="dash"></i>理論値（点線）</span>
-    <span id="anLegBand"><i class="band"></i>標準範囲 (±15%)</span>
     <span id="anLegFert" class="hidden"><b class="fertmark">▲</b> 追肥した日</span>
   </div>
   <canvas id="chart" width="680" height="300"></canvas>
   <div class="statrow3" style="margin-top:10px">
     <div class="stat own"><span class="muted">最新の実測</span><b id="anActual">—</b><small id="anActualDay"></small></div>
-    <div class="stat ref"><span class="muted">同日の理論値</span><b id="anTheory">—</b><small id="anDiff"></small></div>
-    <div class="stat"><span class="muted">14日後の予測</span><b id="anForecast">—</b><small id="anForecastDay"></small></div>
+    <div class="stat"><span class="muted">最初の記録からの変化</span><b id="anChange">—</b><small id="anChangeDay"></small></div>
+    <div class="stat"><span class="muted">1日あたりの平均</span><b id="anRate">—</b><small id="anRateDay"></small></div>
   </div>
   <div id="analysisSummary" class="info" style="margin-top:10px"></div>
 
   <details id="modelDetails">
-    <summary>理論値モデル・栽培開始日の設定</summary>
+    <summary>植物の種類・栽培開始日の設定</summary>
     <div class="grid2">
       <div>
-        <label>標準プリセット</label>
+        <label>植物の種類</label>
         <select id="modelPreset"></select>
       </div>
       <div>
@@ -277,29 +312,12 @@ ol.steps li{margin-bottom:4px}
         <input id="modelStartDate" type="date">
       </div>
     </div>
-    <label>成長モデル</label>
-    <select id="modelType">
-      <option value="logistic">ロジスティック曲線（S字型・一般的）</option>
-      <option value="linear">線形モデル（一定速度）</option>
-    </select>
-    <div id="logisticFields" class="grid2">
-      <div><label>最大草丈 K（cm）</label><input id="paramK" type="number" min="1" step="1"></div>
-      <div><label>最大葉数（枚）</label><input id="paramLeafK" type="number" min="1" step="1"></div>
-      <div><label>成長率 r（/日）</label><input id="paramR" type="number" min="0.01" max="1" step="0.005"></div>
-      <div><label>変曲点 t₀（日）</label><input id="paramT0" type="number" min="1" step="1"></div>
-    </div>
-    <div id="linearFields" class="grid2 hidden">
-      <div><label>初期草丈 h₀（cm）</label><input id="paramH0" type="number" min="0" step="0.5"></div>
-      <div><label>成長速度 v（cm/日）</label><input id="paramV" type="number" min="0.05" step="0.1"></div>
-      <div><label>上限草丈 K（cm）</label><input id="paramLinK" type="number" min="1" step="1"></div>
-      <div><label>葉の増加速度（枚/日）</label><input id="paramLeafV" type="number" min="0.05" step="0.05"></div>
-    </div>
-    <div id="formulaBox" class="formula"></div>
-    <button class="primary" id="saveModel" type="button">この理論値設定を保存</button>
+    <p class="muted">開始日は「何日目か」を数えるのに使います。植物の種類で、実の数・糖度などの項目が自動で出ます。</p>
+    <button class="primary" id="saveModel" type="button">この設定を保存</button>
   </details>
 </div>
 <div class="card hidden" id="brixCard"><h2>🍅 糖度のまとめ</h2><div id="brixBody"></div></div>
-<div class="card"><h2>観察履歴（実測と理論値の比較）</h2><div id="history" class="muted">記録はまだありません。</div></div>
+<div class="card"><h2>観察履歴</h2><div id="history" class="muted">記録はまだありません。</div></div>
 </section>
 
 <!-- ========== 児童：クラス比較 ========== -->
@@ -412,20 +430,20 @@ ol.steps li{margin-bottom:4px}
 <section id="think" class="hidden">
 <h1>考察ラボ</h1>
 <div class="card">
-  <p class="muted">植物の変化について、実測記録と理論値の差を根拠に原因を考えてみましょう。ここでは答えを決めつけず、複数の可能性を整理します。</p>
+  <p class="muted">植物の変化について、観察の記録（グラフ・前の記録とのちがい・クラスとの比較）を根拠に原因を考えてみましょう。ここでは答えを決めつけず、複数の可能性を整理します。</p>
   <div id="thinkRef" class="info" style="margin-bottom:10px"></div>
   <div id="thinkWeather" class="info" style="margin-bottom:10px"></div>
   <label>気になる症状</label>
   <select id="symptom">
     <option value="yellow">葉が黄色い</option>
-    <option value="slow">成長が遅い（理論値より低い）</option>
+    <option value="slow">成長が遅い（のびが小さい・クラスより低い）</option>
     <option value="wilt">しおれている</option>
-    <option value="stretch">茎がひょろ長い（理論値より高すぎる）</option>
+    <option value="stretch">茎がひょろ長い（細いのに高くのびる）</option>
     <option value="none">特に問題はない</option>
   </select>
   <div id="hints" class="notice" style="margin-top:12px"></div>
   <label>原因として考えたこと（仮説）</label><textarea id="hypothesis" placeholder="例：日当たりが足りないのではないか"></textarea>
-  <label>そう考えた根拠</label><textarea id="evidence" placeholder="観察記録や理論値との差、クラスとの比較、環境の様子など"></textarea>
+  <label>そう考えた根拠</label><textarea id="evidence" placeholder="観察記録やグラフの変化、クラスとの比較、環境の様子など"></textarea>
   <label>次に確かめること・改善案</label><textarea id="action" placeholder="例：置き場所を変え、数日間葉の様子を比べる"></textarea>
   <button class="primary" id="saveThought">考察を保存する</button>
 </div>
@@ -439,7 +457,7 @@ ol.steps li{margin-bottom:4px}
   <h2>植物を追加</h2>
   <label>植物名</label><input id="newPlant" placeholder="例：ミニトマト">
   <label>品種（自由に入力・わかれば）</label><input id="newPlantVariety" maxlength="30" placeholder="例：アイコ、千果">
-  <label>理論値プリセット（植物の種類）</label><select id="newPlantPreset"></select>
+  <label>植物の種類（実の数・糖度などの項目が自動で出ます）</label><select id="newPlantPreset"></select>
   <div class="grid2">
     <div><label>種まき日（栽培開始日）</label><input id="newPlantStart" type="date"></div>
     <div><label>発芽日（わかれば）</label><input id="newPlantGerm" type="date"></div>
@@ -535,8 +553,33 @@ ol.steps li{margin-bottom:4px}
 <div class="card">
   <h2>スプレッドシートと連携</h2>
   <p class="muted"><span class="jd">児童</span>が記録を保存すると、先生のGoogleスプレッドシートに自動で届きます。<span class="jd">児童</span>はGoogleアカウントがなくても送れます。</p>
+  <div id="shConnected" class="okbox hidden"></div>
+  <details id="shManual" open>
+    <summary id="shManualSum">もう準備してあるとき（スクリプトを公開ずみで、合言葉がある）</summary>
+    <p class="muted" id="shManualNote">ほかの端末で準備したときも、ここでつなぎます。ウェブアプリのURL（…/exec で終わるもの）と、Apps Script のいちばん上の3行にある<span class="jd">児童</span>用・先生用の合言葉を入れて、「保存してつながるか確かめる」をおしてください。</p>
+  <label>ウェブアプリのURL</label><input id="shUrl" placeholder="https://script.google.com/macros/s/…/exec" autocomplete="off" inputmode="url">
+  <div class="grid2">
+    <div><label><span class="jd">児童</span>用の合言葉</label><input id="shClassKey" autocomplete="off"></div>
+    <div><label>先生用の合言葉</label><input id="shTeacherKey" type="password" autocomplete="off"></div>
+  </div>
+  <button class="primary" id="shSave">保存してつながるか確かめる</button>
+  </details>
+  <div id="shEasy">
+    <h3 style="font-size:15px;margin:16px 0 4px">はじめて準備するとき（かんたん準備）</h3>
+    <p class="warnline"><b>もうスクリプトを公開していて、合言葉があるときは、ここは使わないでください。</b>新しい合言葉が作られて、いまのスクリプトと合わなくなります。その場合は上の「もう準備してあるとき」でつないでください。</p>
+    <p style="margin:10px 0 0;font-weight:750">はじめての準備は、4つの手順でつながります。合言葉は自動で作るので、入れなくてかまいません。</p>
+    <ol class="easysteps">
+      <li><b>コードをコピーする</b><br><button class="primary" id="shEasyCopy" type="button">受け取り用のコードをコピー</button>
+        <textarea id="shEasyBox" class="code hidden" readonly></textarea><div id="shEasyCopyMsg" class="result"></div></li>
+      <li><b>スプレッドシートにはる</b><br>新しいGoogleスプレッドシートを作り、「拡張機能」→「Apps Script」を開きます。はじめからあるコードを全部消して、コピーしたコードをはりつけ、保存（フロッピーのマーク）をおします。書きかえるところはありません。</li>
+      <li><b>公開する</b><br>右上の「デプロイ」→「新しいデプロイ」→ 歯車で「ウェブアプリ」をえらびます。「次のユーザーとして実行」は<b>自分</b>、「アクセスできるユーザー」は<b>全員</b>にして「デプロイ」。「アクセスを承認」が出たら、自分のアカウント →「詳細」→「（安全ではないページ）に移動」→「許可」とおします（自分で作ったコードなので、この表示はふつうです）。</li>
+      <li><b>URLをはってつなぐ</b><br>出てきた「ウェブアプリのURL」（…/exec で終わるもの）をはりつけて「つなぐ」をおします。
+        <input id="shEasyUrl" placeholder="https://script.google.com/macros/s/…/exec" autocomplete="off" inputmode="url">
+        <button class="primary" id="shEasyGo" type="button">つなぐ</button><div id="shEasyMsg" class="result"></div></li>
+    </ol>
+  </div>
   <details>
-    <summary>はじめに一度だけ：準備のしかた</summary>
+    <summary>はじめての準備で、合言葉を自分で決めるとき</summary>
     <ol class="steps">
       <li>先生のGoogleアカウントで、新しいスプレッドシートを作ります（名前は「Plant Lab 受け取り」など）。</li>
       <li>メニューの「拡張機能」→「Apps Script」を開きます。</li>
@@ -545,7 +588,7 @@ ol.steps li{margin-bottom:4px}
       <li>右上の「デプロイ」→「新しいデプロイ」→ 種類の歯車で「ウェブアプリ」を選びます。</li>
       <li>「次のユーザーとして実行」は<b>自分</b>、「アクセスできるユーザー」は<b>全員</b>にして「デプロイ」を押します。</li>
       <li>はじめてのときは「アクセスを承認」が出ます。自分のアカウントを選び、「詳細」→「（安全ではないページ）に移動」→「許可」と進みます。自分で作ったコードなので、この警告が出るのはふつうです。</li>
-      <li>出てきた「ウェブアプリのURL」（…/exec で終わるもの）をコピーして、下の欄にはりつけます。合言葉も同じものを入れて「保存してつながるか確かめる」を押します。</li>
+      <li>出てきた「ウェブアプリのURL」（…/exec で終わるもの）をコピーして、下の欄にはりつけます。合言葉も同じものを入れて、上の「もう準備してあるとき」の「保存してつながるか確かめる」を押します。</li>
       <li>つながったら「参加リンクをコピー」で<span class="jd">児童</span>にリンクをわたします。</li>
     </ol>
     <p class="muted">コードを書きかえたときは「デプロイ」→「デプロイを管理」→ 鉛筆のマーク →「バージョン：新バージョン」→「デプロイ」で更新します（URLは変わりません）。届いた記録は、スプレッドシートの「記録一覧」シートでも見られます。</p>
@@ -554,16 +597,10 @@ ol.steps li{margin-bottom:4px}
     <textarea id="gasBox" class="code hidden" readonly></textarea>
     <div id="gasMsg" class="result"></div>
   </details>
-  <label>ウェブアプリのURL</label><input id="shUrl" placeholder="https://script.google.com/macros/s/…/exec" autocomplete="off" inputmode="url">
-  <div class="grid2">
-    <div><label><span class="jd">児童</span>用の合言葉</label><input id="shClassKey" autocomplete="off"></div>
-    <div><label>先生用の合言葉</label><input id="shTeacherKey" type="password" autocomplete="off"></div>
-  </div>
-  <button class="primary" id="shSave">保存してつながるか確かめる</button>
   <div id="shMsg" class="result"></div>
   <div id="shJoinArea" class="hidden">
     <h3 style="font-size:15px;margin:16px 0 4px"><span class="jd">児童</span>に参加してもらう</h3>
-    <p class="muted">参加リンクには、送り先のURLと<b><span class="jd">児童</span>用の合言葉</b>だけが入ります。先生用の合言葉は入りません。</p>
+    <p class="muted">リンクを開いた<span class="jd">児童</span>は、出席番号を入れて「参加する」をおすだけです。参加リンクには、送り先のURLと<b><span class="jd">児童</span>用の合言葉</b>だけが入ります。先生用の合言葉は入りません。</p>
     <div class="btnrow">
       <button class="primary" id="shJoinLink">参加リンクをコピー</button>
       <button class="primary ghost" id="shJoinCode">参加コードをコピー</button>
@@ -573,9 +610,8 @@ ol.steps li{margin-bottom:4px}
     <details>
       <summary><span class="jd">児童</span>のiPadでの参加のしかた</summary>
       <ol class="steps">
-        <li>参加リンクをSafariで開き、「参加しますか？」で「OK」を押します。</li>
-        <li>出席番号を入れます（名前は入れません）。</li>
-        <li>ホーム画面に置いて使うときは、リンクを開いたまま共有ボタン →「ホーム画面に追加」をして、<b>ホーム画面のアイコンから開いてもう一度「OK」</b>を押します（iPadではホーム画面のアプリとSafariで保存場所が別になるためです）。</li>
+        <li>参加リンクをSafariで開き、出席番号を入れて「参加する」を押します（名前は入れません）。</li>
+        <li>ホーム画面に置いて使うときは、リンクを開いたまま共有ボタン →「ホーム画面に追加」をして、<b>ホーム画面のアイコンから開いてもう一度出席番号を入れて「参加する」</b>を押します（iPadではホーム画面のアプリとSafariで保存場所が別になるためです）。</li>
         <li>リンクが開けないときは、アプリの「クラス比較」画面の「先生の参加コードを入れる」に参加コードをはりつけます。</li>
       </ol>
     </details>
@@ -589,7 +625,7 @@ const CLASS_NAME  = '3年2組';                  // クラス名（児童の名�
 const CLASS_KEY   = 'ここに児童用の合言葉';     // 参加リンクで児童の端末に入る
 const TEACHER_KEY = 'ここに先生用の長い合言葉'; // 児童には教えない
 
-// ここから下は書きかえなくてよい（2026-12 版：先生コメント・写真・記録の復元・天気メモ・実の数・糖度・花の数・追肥・仕立て方・品種・元肥・観察の項目・記録の取り消し・番号の重なり対策）
+// ここから下は書きかえなくてよい（2026-12 版：先生コメント・写真・記録の復元・天気メモ・実の数・糖度・花の数・追肥・仕立て方・品種・元肥・観察の項目・記録の取り消し・番号の重なり対策・負の数・写真の負荷）
 const RAW = '提出';
 const VIEW = '記録一覧';
 const COMMENT = 'コメント';
@@ -688,7 +724,7 @@ function photo_(b) {
   } else {
     sh.appendRow(row);
   }
-  rebuildView_();
+  markViewDirty_(); // 「記録一覧」の写真の欄は、次に記録が届いたとき・先生が読みこんだとき・シートを開いたときに入る
   return out_({ ok: true, id: file.getId() });
 }
 
@@ -822,6 +858,7 @@ function doGet(e) {
     return out_({ ok: true, image: image_(id) });
   }
   if (p.mode === 'teacher' && p.key === TEACHER_KEY) {
+    rebuildIfDirty_();
     // 先生用：届いた提出データそのままと、コメント・写真の一覧
     return out_({ ok: true, className: CLASS_NAME, submissions: readAll_(),
       comments: readComments_(), photos: readPhotos_() });
@@ -920,7 +957,17 @@ function rebuildView_() {
   const cols = Math.max(n, sh.getLastColumn());
   if (sh.getLastRow() > 1) sh.getRange(2, 1, sh.getLastRow() - 1, cols).clearContent();
   if (rows.length) sh.getRange(2, 1, rows.length, n).setValues(rows);
+  PropertiesService.getScriptProperties().setProperty('viewDirty', '');
 }
+function markViewDirty_() { PropertiesService.getScriptProperties().setProperty('viewDirty', '1'); }
+function rebuildIfDirty_() {
+  if (PropertiesService.getScriptProperties().getProperty('viewDirty') !== '1') return;
+  const lock = LockService.getScriptLock();
+  if (!lock.tryLock(5000)) return;
+  try { rebuildView_(); } catch (err) {} finally { lock.releaseLock(); }
+}
+// スプレッドシートを開いたとき、写真の欄が古ければ作り直す
+function onOpen() { rebuildIfDirty_(); }
 
 function sheet_(name, header) {
   const ss = SpreadsheetApp.getActive();
@@ -937,6 +984,7 @@ function sheet_(name, header) {
 // = や + で始まる文字が数式として動かないようにする
 function safe_(v) {
   const t = v == null ? '' : String(v);
+  if (/^-?\d+(\.\d+)?$/.test(t)) return t; // -2.5 のような数（氷点下の気温など）は数のまま
   return /^[=+\-@]/.test(t) ? "'" + t : t;
 }
 
@@ -951,11 +999,11 @@ function out_(obj) {
   <label>コードをはりつけて（複数あるときは1行に1つ）</label><textarea id="tCode" class="code" placeholder="PLAB1: で始まるコード"></textarea>
   <button class="primary" id="tCodeGo">コードを読みこむ</button>
   <div id="tImportMsg" class="result"></div>
-  <p class="muted">同じ出席番号の提出が来たら、新しく出されたほうに入れかえます。</p>
+  <p class="muted">同じ端末（同じ<span class="jd">児童</span>）からの提出は、新しく出されたほうに入れかえます。ちがう端末から同じ出席番号が来たときは両方を残し、一覧に「番号が重なっています」と出します。</p>
 </div>
 <div class="card">
   <h2><span class="jd">児童</span>にクラスデータをわたす</h2>
-  <p class="muted"><span class="jd">児童</span>の端末でクラスとくらべるためのファイルです。出席番号・ニックネーム・メモ・様子は入らず、数値（種まき日・発芽日・草丈・葉の枚数・茎の太さ）だけが入ります。</p>
+  <p class="muted"><span class="jd">児童</span>の端末でクラスとくらべるためのファイルです。出席番号・ニックネーム・メモ・様子・写真・コメントは入らず、数値と選んだもの（種まき日・発芽日・草丈・葉・茎・実の数・糖度・花の数・自分で決めた項目・追肥・元肥・仕立て方）だけが入ります。</p>
   <div class="btnrow">
     <button class="primary" id="tExportClass">ファイルで出す</button>
     <button class="primary ghost hidden" id="tShareClass">共有する</button>
@@ -1029,15 +1077,15 @@ const TSESSION='plantlab_teacher_ok';
 
 // 代表作物の標準成長モデル（ロジスティック曲線 H(t) = K / (1 + exp(-r*(t - t0))) の目安値）
 const PRESETS={
-  minitomato:{name:'ミニトマト（標準）',modelType:'logistic',K:150,leafK:30,r:0.075,t0:45,h0:5,v:2.2,leafV:0.5},
-  asagao:{name:'アサガオ（標準）',modelType:'logistic',K:200,leafK:35,r:0.09,t0:40,h0:3,v:3.5,leafV:0.6},
-  himawari:{name:'ヒマワリ（標準）',modelType:'logistic',K:180,leafK:26,r:0.085,t0:45,h0:2,v:2.8,leafV:0.45},
-  housenka:{name:'ホウセンカ（標準）',modelType:'logistic',K:60,leafK:24,r:0.09,t0:35,h0:2,v:1.2,leafV:0.45},
-  basil:{name:'バジル（標準）',modelType:'logistic',K:45,leafK:40,r:0.08,t0:35,h0:2,v:0.9,leafV:0.7},
-  radish:{name:'ラディッシュ（標準）',modelType:'logistic',K:20,leafK:10,r:0.14,t0:16,h0:1,v:0.8,leafV:0.35},
-  daikon:{name:'ダイコン（標準）',modelType:'logistic',K:45,leafK:20,r:0.09,t0:30,h0:1,v:1.1,leafV:0.4},
-  viola:{name:'ビオラ（標準）',modelType:'logistic',K:20,leafK:40,r:0.08,t0:35,h0:2,v:0.5,leafV:0.9},
-  custom:{name:'カスタム（自由設定）',modelType:'logistic',K:100,leafK:25,r:0.08,t0:40,h0:2,v:1.5,leafV:0.4}
+  minitomato:{name:'ミニトマト',modelType:'logistic',K:150,leafK:30,r:0.075,t0:45,h0:5,v:2.2,leafV:0.5},
+  asagao:{name:'アサガオ',modelType:'logistic',K:200,leafK:35,r:0.09,t0:40,h0:3,v:3.5,leafV:0.6},
+  himawari:{name:'ヒマワリ',modelType:'logistic',K:180,leafK:26,r:0.085,t0:45,h0:2,v:2.8,leafV:0.45},
+  housenka:{name:'ホウセンカ',modelType:'logistic',K:60,leafK:24,r:0.09,t0:35,h0:2,v:1.2,leafV:0.45},
+  basil:{name:'バジル',modelType:'logistic',K:45,leafK:40,r:0.08,t0:35,h0:2,v:0.9,leafV:0.7},
+  radish:{name:'ラディッシュ',modelType:'logistic',K:20,leafK:10,r:0.14,t0:16,h0:1,v:0.8,leafV:0.35},
+  daikon:{name:'ダイコン',modelType:'logistic',K:45,leafK:20,r:0.09,t0:30,h0:1,v:1.1,leafV:0.4},
+  viola:{name:'ビオラ',modelType:'logistic',K:20,leafK:40,r:0.08,t0:35,h0:2,v:0.5,leafV:0.9},
+  custom:{name:'その他',modelType:'logistic',K:100,leafK:25,r:0.08,t0:40,h0:2,v:1.5,leafV:0.4}
 };
 const METRICS={
   germ:{label:'発芽までの日数',unit:'日',digits:1},
@@ -1054,9 +1102,40 @@ const CUSTOM_KEYS=['c1','c2','c3'];
 const EXTRA_METRICS={minitomato:['fruits','brix'],viola:['flowers']};
 function extrasFor(preset,name){return EXTRA_METRICS[preset]||((!PRESETS[preset]||preset==='custom')?EXTRA_METRICS[guessPresetKey(name)]:null)||[]}
 function extrasOfGroup(g){g=String(g||'');return (g.startsWith('name:')?extrasFor('custom',g.slice(5)):extrasFor(g,'')).concat(activeCustom())}
-function extrasOfPlant(p){return extrasFor(ensureMeta(p).preset,p).concat(activeCustom())}
+// 植物ごとに、記録する項目を変えられる（hideItems：出さない項目、addItems：足した項目）
+const BASE_KEYS=['height','leaves','stem'];
+const ITEM_KEYS=BASE_KEYS.concat(EXTRA_KEYS);
+const ADDABLE=['fruits','brix','flowers'];
+function cleanKeys(a,allow){return Array.isArray(a)?ITEM_KEYS.filter(k=>allow.includes(k)&&a.includes(k)):[]}
+function lockedCustom(){return !!data.fieldsLock&&hasFields(data.fields)&&!document.body.classList.contains('teacher')}
+// この植物で「記録する」に出す項目
+function itemsOf(p){
+  const m=ensureMeta(p);
+  const def=BASE_KEYS.concat(extrasFor(m.preset,p),cleanKeys(m.addItems,ADDABLE),activeCustom());
+  const hide=cleanKeys(m.hideItems,ITEM_KEYS).filter(k=>!(lockedCustom()&&CUSTOM_KEYS.includes(k)));
+  return ITEM_KEYS.filter(k=>def.includes(k)&&!hide.includes(k)&&(!CUSTOM_KEYS.includes(k)||activeCustom().includes(k)));
+}
+// 前に入れた数がある項目は、グラフなどでは出しつづける
+function hasData(p,k){return data.records.some(r=>r.plant===p&&hasVal(numStr(r[k])))}
+function extrasOfPlant(p){const it=itemsOf(p);return EXTRA_KEYS.filter(k=>it.includes(k)||(hasData(p,k)&&(!CUSTOM_KEYS.includes(k)||activeCustom().includes(k))))}
+// 記録する画面に出す項目（直しているときは、その記録に入っている項目も出す）
+function observeItems(p){
+  const it=itemsOf(p);
+  const r=editingId?data.records.find(x=>String(x.id)===editingId):null;
+  return ITEM_KEYS.filter(k=>it.includes(k)||(r&&r.plant===p&&hasVal(numStr(r[k]))));
+}
+// 先生：記録に数が入っている項目も出す（児童が足した項目）
+function extrasWithData(list,pls){const s=new Set(list);(pls||[]).forEach(pl=>(pl.records||[]).forEach(r=>EXTRA_KEYS.forEach(k=>{if(hasVal(numStr(r[k]))&&(!CUSTOM_KEYS.includes(k)||activeCustom().includes(k)))s.add(k)})));return EXTRA_KEYS.filter(k=>s.has(k))}
 // 自由な観察項目（項目1〜3）。名前と単位だけをもつ。< > & などは入れない
 function cleanFields(a){a=Array.isArray(a)?a:[];const t=v=>String(v??'').replace(/[<>&"'`\\]/g,'').trim();return [0,1,2].map(i=>({name:t(a[i]&&a[i].name).slice(0,12),unit:t(a[i]&&a[i].unit).slice(0,8)}))}
+// 名前が重なっていないか（記録する・マイ植物・先生の画面で同じチェック）
+function fieldNameProblem(fs){
+  const names=cleanFields(fs).map(f=>f.name).filter(Boolean);
+  if(new Set(names).size!==names.length)return '同じ名前の項目が2つあります。名前を変えてください。';
+  const builtin=BASE_KEYS.concat(ADDABLE).map(k=>METRICS[k].label);
+  const dup=names.find(n=>builtin.includes(n));
+  return dup?`「${dup}」は最初からある項目です（「記録する」の「観察の項目を変える」で出せます）。ちがう名前にしてください。`:'';
+}
 function hasFields(a){return cleanFields(a).some(f=>f.name)}
 function fieldDefs(){
   if(document.body.classList.contains('teacher')){
@@ -1095,6 +1174,7 @@ function fertAllText(base,fs){
   }
   return t;
 }
+function itemSetOf(m){const h=cleanKeys(m&&m.hideItems,ITEM_KEYS),a=cleanKeys(m&&m.addItems,ADDABLE);return {...(h.length?{hideItems:h}:{}),...(a.length?{addItems:a}:{})}}
 function cleanVariety(v){return String(v??'').replace(/[<>&"'`\\]/g,'').trim().slice(0,30)}
 function hasVal(v){return v!==''&&v!=null}
 function xOf(r){const o={};EXTRA_KEYS.forEach(k=>{const v=numStr(r&&r[k]);if(v!=='')o[k]=v});return Object.assign(o,fertOf(r))}
@@ -1111,10 +1191,10 @@ function isFert(r){return !!r&&(r.fert==='1'||r.fert===1||r.fert===true)}
 function fUnit(u){return FERT_UNITS.includes(u)?u:'g'}
 function fertOf(r){if(!isFert(r))return {};const a=numStr(r.fertAmt);return {fert:'1',fertAmt:a!==''&&Number(a)>0?a:'',fertUnit:fUnit(r.fertUnit)}}
 function fertText(r){if(!isFert(r))return '';const a=numStr(r.fertAmt);return a!==''&&Number(a)>0?`追肥 ${a}${fUnit(r.fertUnit)}`:'追肥'}
-function fertList(records,startDate){return (records||[]).filter(r=>isFert(r)&&isDate(r.date)).map(r=>{const a=numStr(r.fertAmt);return {date:r.date,day:isDate(startDate)?Math.max(0,daysBetween(startDate,r.date)):0,amt:a!==''&&Number(a)>0?a:'',unit:fUnit(r.fertUnit)}}).sort((a,b)=>a.date.localeCompare(b.date))}
+function fertList(records,startDate){return (records||[]).filter(r=>isFert(r)&&isDate(r.date)).map(r=>{const a=numStr(r.fertAmt);return {date:r.date,day:isDate(startDate)?Math.max(0,daysBetween(startDate,r.date)):0,amt:a!==''&&Number(a)>0?a:'',unit:fUnit(r.fertUnit)}}).sort(recAsc)}
 function fertTotalText(fs){const tot={};let noAmt=0;fs.forEach(f=>{if(f.amt!=='')tot[f.unit]=(tot[f.unit]||0)+Number(f.amt);else noAmt++});const t=Object.entries(tot).map(([u,v])=>`合計 ${fmtSmart(+v.toFixed(1))}${u}`);if(noAmt)t.push(`量の記録なし ${noAmt}回`);return t.join('・')||'量の記録なし'}
 // 糖度のまとめ用
-function brixPts(records,startDate){return (records||[]).filter(r=>hasVal(r.brix)&&Number.isFinite(Number(r.brix))&&isDate(r.date)).map(r=>({date:r.date,day:isDate(startDate)?Math.max(0,daysBetween(startDate,r.date)):0,v:Number(r.brix)})).sort((a,b)=>a.date.localeCompare(b.date))}
+function brixPts(records,startDate){return (records||[]).filter(r=>hasVal(r.brix)&&Number.isFinite(Number(r.brix))&&isDate(r.date)).map(r=>({date:r.date,day:isDate(startDate)?Math.max(0,daysBetween(startDate,r.date)):0,v:Number(r.brix)})).sort(recAsc)}
 function brixStat(pts){if(!pts.length)return null;const max=pts.reduce((a,b)=>b.v>a.v?b:a);return {n:pts.length,first:pts[0],last:pts[pts.length-1],max,mean:pts.reduce((s,x)=>s+x.v,0)/pts.length}}
 function meanOf(a){return a.length?a.reduce((x,y)=>x+y,0)/a.length:null}
 function trainSelectHtml(i,cur){cur=cleanTrain(cur);return `<div class="inline" style="margin-top:8px"><span class="muted">仕立て方</span><select data-train-input="${i}" style="width:auto;padding:7px 9px;font-size:14px"><option value=""${cur?'':' selected'}>未設定</option>${Object.entries(TRAININGS).map(([k,v])=>`<option value="${k}"${cur===k?' selected':''}>${v}</option>`).join('')}</select></div>`}
@@ -1247,7 +1327,7 @@ function ensureMeta(plantName){
   if(!data.plantMeta[plantName]){
     const pk=guessPresetKey(plantName);
     const p=PRESETS[pk];
-    const plantRecs=data.records.filter(r=>r.plant===plantName).sort((a,b)=>a.date.localeCompare(b.date));
+    const plantRecs=data.records.filter(r=>r.plant===plantName).sort(recAsc);
     data.plantMeta[plantName]={
       preset:pk,
       startDate:plantRecs.length?plantRecs[0].date:today(),
@@ -1258,42 +1338,6 @@ function ensureMeta(plantName){
     };
   }
   return data.plantMeta[plantName];
-}
-
-// 理論値計算 H(t)
-function calcTheory(meta,day,metric='height'){
-  const t=Math.max(0,day);
-  if(meta.modelType==='linear'){
-    if(metric==='leaves'){
-      const leafMax=Number(meta.leafK)||25;
-      const lv=Number(meta.leafV)||0.4;
-      return Math.min(leafMax,Math.max(0,lv*t));
-    }
-    const K=Number(meta.K)||100;
-    const h0=Number(meta.h0)||0;
-    const v=Number(meta.v)||1.5;
-    return Math.min(K,Math.max(0,h0+v*t));
-  }
-  // logistic
-  const K=metric==='leaves'?(Number(meta.leafK)||25):(Number(meta.K)||100);
-  const r=Number(meta.r)||0.08;
-  const t0=Number(meta.t0)||40;
-  return K/(1+Math.exp(-r*(t-t0)));
-}
-
-// 理論成長速度 dH/dt
-function calcTheoryRate(meta,day,metric='height'){
-  const t=Math.max(0,day);
-  if(meta.modelType==='linear'){
-    const K=metric==='leaves'?(Number(meta.leafK)||25):(Number(meta.K)||100);
-    const val=calcTheory(meta,t,metric);
-    if(val>=K)return 0;
-    return metric==='leaves'?(Number(meta.leafV)||0.4):(Number(meta.v)||1.5);
-  }
-  const K=metric==='leaves'?(Number(meta.leafK)||25):(Number(meta.K)||100);
-  const r=Number(meta.r)||0.08;
-  const h=calcTheory(meta,t,metric);
-  return r*h*(1-h/K);
 }
 
 function fmt(v,digits=1){return Number.isFinite(v)?v.toFixed(digits):'—'}
@@ -1406,6 +1450,7 @@ function prepCanvas(c,cssH){
   return {ctx,W:cssW,H:cssH};
 }
 function niceScale(raw){
+  if(raw<=2){const s=raw<=0.5?0.1:raw<=1?0.2:0.5;return {max:Math.max(s,+(Math.ceil(raw/s-1e-9)*s).toFixed(4)),step:s}}
   const step=raw<=5?1:raw<=10?2:raw<=20?5:raw<=50?10:raw<=120?20:raw<=250?50:100;
   return {max:Math.max(step,Math.ceil(raw/step)*step),step};
 }
@@ -1559,10 +1604,10 @@ function legendHTML(items){
       i.k==='thin'?'<i class="thin"></i>':
       i.k==='mean'?'<i class="solid"></i>':
       i.k==='meanDash'?'<i class="dash"></i>':'';
-    return `<span>${icon}${i.t}</span>`;
+    return `<span>${icon}${esc(i.t)}</span>`;
   }).join('');
 }
-function statBox(cls,title,val,small){return `<div class="stat ${cls}"><span class="muted">${title}</span><b>${val}</b><small>${small||''}</small></div>`}
+function statBox(cls,title,val,small){return `<div class="stat ${cls}"><span class="muted">${esc(title)}</span><b>${val}</b><small>${small||''}</small></div>`}
 
 // クラス比較の共通部分（児童画面・先生画面で使う）
 // o: {canvas,legend,stats,summary,metric,classMps,own,ownName,showOwn,showMean,spread,showAll,isOthers(mp)}
@@ -1707,18 +1752,19 @@ function updateObserveHint(){
   const meta=ensureMeta(p);
   const d=$('date').value||today();
   const day=daysBetween(meta.startDate,d);
-  const thH=calcTheory(meta,day,'height');
-  const thL=calcTheory(meta,day,'leaves');
   const dayLabel=day>=0?`栽培 ${day}日目`:`開始 ${Math.abs(day)}日前`;
-  $('observeTheoryHint').innerHTML=`<b>${esc(p)}</b>（${dayLabel}／開始日 ${meta.startDate}）<br>この日の理論値目安：草丈 <b>${fmt(thH)} cm</b>（範囲 ${fmt(thH*0.85)}〜${fmt(thH*1.15)} cm）／葉 <b>${fmt(thL,0)} 枚</b>`;
-  updateExtraFields(p);
+  const prev=data.records.filter(r=>r.plant===p&&r.date<d&&hasVal(r.height)&&(!editingId||String(r.id)!==String(editingId))).sort(recDesc)[0];
+  $('observeDayHint').innerHTML=`<b>${esc(p)}</b>（${dayLabel}／開始日 ${meta.startDate}）`+(prev?`<br><span class="muted">前の記録（${prev.date.slice(5)}）：草丈 ${esc(String(prev.height))} cm${hasVal(prev.leaves)?`・葉 ${esc(String(prev.leaves))} 枚`:''}</span>`:'');
+  updateExtraFields(p);lastObsPlant=p;
   $('germTodayNote').textContent=meta.germDate?`いまの発芽日：${meta.germDate}（種まきから ${daysBetween(meta.startDate,meta.germDate)}日）`:`種まき日 ${meta.startDate} から ${day}日目です。`;
 }
 
 function updateExtraFields(p){
-  const ex=extrasOfPlant(p);
-  EXTRA_KEYS.forEach(k=>$('x_'+k).classList.toggle('hidden',!ex.includes(k)));
+  const show=observeItems(p),ex=EXTRA_KEYS.filter(k=>show.includes(k));
+  ITEM_KEYS.forEach(k=>$('x_'+k).classList.toggle('hidden',!show.includes(k)));
   $('extraFields').classList.toggle('hidden',!ex.length);
+  $('itemSummary').textContent=show.length?'':'数をはかる項目はありません（様子・天気・メモ・写真は記録できます）';
+  if(!$('itemPanel').classList.contains('hidden')&&$('itemPanel').dataset.plant!==p)closeItemPanel();
   const t=[];
   if(ex.includes('fruits'))t.push('実の数は、その日についている実（青い実も赤い実も）を数えます。');
   if(ex.includes('brix'))t.push('糖度は、糖度計ではかったときだけ入れます（Brix %）。');
@@ -1734,46 +1780,43 @@ function germText(meta){
 
 function renderHome(){
   $('homeCount').textContent=data.records.length+' 件';
-  const latest=[...data.records].sort((a,b)=>b.date.localeCompare(a.date))[0];
+  const latest=[...data.records].sort(recDesc)[0];
   const p=latest?latest.plant:(data.plants[0]||'ミニトマト');
   const meta=ensureMeta(p);
   $('homePlant').textContent=p;
   const todayDay=Math.max(0,daysBetween(meta.startDate,today()));
   $('homeDayInfo').textContent=`開始日：${meta.startDate}（栽培 ${todayDay}日目）／${germText(meta)}`;
 
-  const todayTheory=calcTheory(meta,todayDay,'height');
-  $('homeTheory').textContent=fmt(todayTheory)+' cm';
-  $('homeTheoryNote').textContent=`範囲 ${fmt(todayTheory*0.85)}〜${fmt(todayTheory*1.15)} cm`;
-
-  const latestHeightRec=data.records.filter(r=>r.plant===p&&r.height!=='').sort((a,b)=>b.date.localeCompare(a.date))[0];
-  if(latestHeightRec){
-    const recDay=Math.max(0,daysBetween(meta.startDate,latestHeightRec.date));
-    const recTheory=calcTheory(meta,recDay,'height');
-    const actual=Number(latestHeightRec.height);
-    const diff=actual-recTheory;
-    const ratio=recTheory>0?(actual/recTheory*100):0;
-    $('homeHeight').textContent=actual+' cm';
-    $('homeHeightDiff').textContent=`${latestHeightRec.date}（理論値比 ${diff>=0?'+':''}${fmt(diff)} cm）`;
-    $('homeRatio').textContent=recTheory>0?`${Math.round(ratio)} %`:'— %';
-    const tag=$('homeStatusTag');
-    if(ratio>=85&&ratio<=115){tag.textContent='標準範囲内';tag.className='tag'}
-    else if(ratio<85){tag.textContent='理論値より低め';tag.className='tag amber'}
-    else{tag.textContent='理論値より高め';tag.className='tag amber'}
+  const numRecs=k=>data.records.filter(r=>r.plant===p&&hasVal(r[k])&&Number.isFinite(Number(r[k]))).sort(recDesc);
+  const hs=numRecs('height');
+  if(hs.length){
+    const cur=hs[0];
+    $('homeHeight').textContent=fmtSmart(Number(cur.height))+' cm';
+    $('homeHeightDiff').textContent=`${cur.date}（${Math.max(0,daysBetween(meta.startDate,cur.date))}日目）`;
   }else{
     $('homeHeight').textContent='— cm';
     $('homeHeightDiff').textContent='記録待ち';
-    $('homeRatio').textContent='— %';
-    $('homeStatusTag').textContent='観察中';
-    $('homeStatusTag').className='tag';
   }
+  if(hs.length>=2){
+    const cur=hs[0],prev=hs[1],dd=Number(cur.height)-Number(prev.height),gap=daysBetween(prev.date,cur.date);
+    $('homeGrowth').textContent=`${dd>=0?'+':''}${fmtSmart(+dd.toFixed(1))} cm`;
+    $('homeGrowthNote').textContent=`${prev.date.slice(5)}→${cur.date.slice(5)}（${gap}日間）`;
+  }else{
+    $('homeGrowth').textContent='— cm';
+    $('homeGrowthNote').textContent='草丈を2回記録すると出ます';
+  }
+  const ls=numRecs('leaves');
+  $('homeLeaves').textContent=ls.length?fmtSmart(Number(ls[0].leaves))+' 枚':'— 枚';
+  $('homeLeavesNote').textContent=ls.length?ls[0].date:'';
+  const last=data.records.filter(r=>r.plant===p).map(r=>r.date).sort().pop();
+  $('homeStatusTag').textContent=last===today()?'今日も記録した':'観察中';
+  $('homeStatusTag').className='tag';
 
   $('recent').innerHTML=data.records.length
-    ?data.records.slice().sort((a,b)=>b.date.localeCompare(a.date)).slice(0,3).map(r=>{
+    ?data.records.slice().sort(recDesc).slice(0,3).map(r=>{
       const m=ensureMeta(r.plant);
       const day=Math.max(0,daysBetween(m.startDate,r.date));
-      const th=calcTheory(m,day,'height');
-      const diffTxt=r.height!==''?`（理論値 ${fmt(th)} cm / 差 ${Number(r.height)-th>=0?'+':''}${fmt(Number(r.height)-th)} cm）`:'';
-      return `<div class="record"><b>${esc(r.plant)}</b>　${r.date}（${day}日目）<br>草丈 ${r.height||'—'} cm ${diffTxt} ・ 葉 ${r.leaves||'—'} 枚${r.stem?` ・ 茎 ${r.stem} mm`:''}${extraText(r)?` ・ ${esc(extraText(r))}`:''}<br><span class="muted">${esc(r.condition||'')}</span>${wxText(r)?` <span class="wx">${esc(wxText(r))}</span>`:''}${commentHtml(r)}</div>`;
+      return `<div class="record"><b>${esc(r.plant)}</b>　${r.date}（${day}日目）<br>草丈 ${r.height||'—'} cm ・ 葉 ${r.leaves||'—'} 枚${r.stem?` ・ 茎 ${r.stem} mm`:''}${extraText(r)?` ・ ${esc(extraText(r))}`:''}<br><span class="muted">${esc(r.condition||'')}</span>${wxText(r)?` <span class="wx">${esc(wxText(r))}</span>`:''}${commentHtml(r)}</div>`;
     }).join('')
     :'まだ記録がありません。「記録する」から最初の観察を入力しましょう。';
   renderComments();
@@ -1798,19 +1841,17 @@ function renderComments(){
 function renderPlantList(){
   $('plantList').innerHTML=data.plants.map((p,i)=>{
     const m=ensureMeta(p);
-    const presetName=PRESETS[m.preset]?PRESETS[m.preset].name:'カスタム';
-    const modelLabel=m.modelType==='linear'?'線形モデル':'ロジスティック曲線';
+    const presetName=PRESETS[m.preset]?PRESETS[m.preset].name:'その他';
     return `<div class="record">
       <div class="row">
         <div>
           <b>🌱 ${esc(p)}</b>
-          <div class="muted">種まき日（開始日）：${m.startDate} ／ ${esc(presetName)}（${modelLabel}）</div>
-          <div class="muted">最大草丈 ${m.K} cm ・ 変曲点 ${m.t0}日</div>
+          <div class="muted">種まき日（開始日）：${m.startDate} ／ 種類：${esc(presetName)}</div>
           <div class="muted">${esc(germText(m))}</div>
           ${m.variety?`<div class="muted">品種：${esc(m.variety)}</div>`:''}
           ${(()=>{const t=fertAllText(baseOf(m),fertList(data.records.filter(r=>r.plant===p),m.startDate));return t?`<div class="muted">肥料：${esc(t)}</div>`:''})()}
         </div>
-        <button class="smallbtn ghost" data-edit-plant="${i}">理論値設定</button>
+        <button class="smallbtn ghost" data-edit-plant="${i}">種類・開始日</button>
       </div>
       <div class="inline" style="margin-top:8px">
         <span class="muted">発芽日</span>
@@ -1824,6 +1865,7 @@ function renderPlantList(){
         <select data-base-unit="${i}" style="width:auto;padding:7px 9px;font-size:14px"><option value="g"${fUnit(m.baseUnit)==='g'?' selected':''}>g</option><option value="mL"${fUnit(m.baseUnit)==='mL'?' selected':''}>mL</option></select>
         <button class="smallbtn" data-mgmt-save="${i}">保存</button>
       </div>
+      <div class="btnrow" style="margin-top:6px"><button class="smallbtn ghost" data-del-plant="${i}">この植物を消す</button></div>
     </div>`;
   }).join('');
   document.querySelectorAll('[data-edit-plant]').forEach(btn=>{
@@ -1856,6 +1898,9 @@ function renderPlantList(){
       alert('品種と元肥を保存しました');
     });
   });
+  document.querySelectorAll('[data-del-plant]').forEach(btn=>{
+    btn.addEventListener('click',()=>deletePlant(data.plants[Number(btn.dataset.delPlant)]));
+  });
   document.querySelectorAll('[data-train-input]').forEach(el=>{
     el.addEventListener('change',()=>{
       const p=data.plants[Number(el.dataset.trainInput)];if(!p)return;
@@ -1869,31 +1914,6 @@ function syncModelForm(plantName){
   const m=ensureMeta(plantName);
   $('modelPreset').value=PRESETS[m.preset]?m.preset:'custom';
   $('modelStartDate').value=m.startDate||today();
-  $('modelType').value=m.modelType||'logistic';
-  $('paramK').value=m.K;
-  $('paramLeafK').value=m.leafK;
-  $('paramR').value=m.r;
-  $('paramT0').value=m.t0;
-  $('paramH0').value=m.h0;
-  $('paramV').value=m.v;
-  $('paramLinK').value=m.K;
-  $('paramLeafV').value=m.leafV;
-  toggleModelFields();
-  updateFormulaBox(m);
-}
-
-function toggleModelFields(){
-  const isLin=$('modelType').value==='linear';
-  $('logisticFields').classList.toggle('hidden',isLin);
-  $('linearFields').classList.toggle('hidden',!isLin);
-}
-
-function updateFormulaBox(m){
-  if(m.modelType==='linear'){
-    $('formulaBox').textContent=`理論式：H(t) = min(${m.K}, ${m.h0} + ${m.v} × t)　[t = 経過日数]`;
-  }else{
-    $('formulaBox').textContent=`理論式：H(t) = ${m.K} / (1 + e^(-${m.r} × (t - ${m.t0})))　[t = 経過日数]`;
-  }
 }
 
 function renderAnalysis(){
@@ -1902,36 +1922,30 @@ function renderAnalysis(){
   const meta=ensureMeta(p);
   syncModelForm(p);
 
+  const showStem=itemsOf(p).includes('stem')||hasData(p,'stem');
+  if(currentMetric==='stem'&&!showStem)currentMetric='height';
   currentMetric=fitSeg('[data-an-metric]','anMetric',currentMetric,extrasOfPlant(p),'height');
+  $('metricStem').classList.toggle('hidden',!showStem);
   const ex=EXTRA_KEYS.includes(currentMetric);
-  const isLeaf=currentMetric==='leaves';
-  const unit=ex?METRICS[currentMetric].unit:isLeaf?'枚':'cm';
-  const metricLabel=ex?METRICS[currentMetric].label:isLeaf?'葉の枚数':'草丈';
+  const M0=METRICS[currentMetric]||METRICS.height;
+  const unit=M0.unit;
+  const metricLabel=M0.label;
 
   const rs=data.records
     .filter(r=>r.plant===p&&hasVal(r[currentMetric])&&Number.isFinite(Number(r[currentMetric])))
     .map(r=>({...r,day:Math.max(0,daysBetween(meta.startDate,r.date)),val:Number(r[currentMetric])}))
-    .sort((a,b)=>a.day-b.day);
+    .sort(recAsc);
   const fds=fertList(data.records.filter(r=>r.plant===p),meta.startDate);
 
-  $('anChecks').classList.toggle('hidden',ex);
-  $('anLegTheory').classList.toggle('hidden',ex);
-  $('anLegBand').classList.toggle('hidden',ex);
   $('anLegFert').classList.toggle('hidden',!fds.length);
-  const showTheory=!ex&&$('showTheory').checked;
-  const showBand=!ex&&$('showBand').checked;
-  const showForecast=!ex&&$('showForecast').checked;
 
   const todayDay=Math.max(0,daysBetween(meta.startDate,today()));
-  const lastRecDay=Math.max(rs.length?rs[rs.length-1].day:todayDay,fds.length?fds[fds.length-1].day:0);
-  const forecastHorizon=showForecast?14:0;
-  const maxDay=Math.max(lastRecDay+forecastHorizon,todayDay+forecastHorizon,Math.round((meta.t0||30)*1.3),28);
+  const lastRecDay=Math.max(rs.length?rs[rs.length-1].day:0,fds.length?fds[fds.length-1].day:0);
+  const maxDay=Math.max(lastRecDay+2,todayDay,14);
 
   let yMaxData=rs.length?Math.max(...rs.map(r=>r.val)):0;
-  let yMaxTheory=showTheory?calcTheory(meta,maxDay,currentMetric)*(showBand?1.15:1):0;
-  let rawMax=Math.max(5,yMaxData,yMaxTheory);
-  const step=rawMax<=20?5:rawMax<=50?10:rawMax<=120?20:rawMax<=250?50:100;
-  const yMax=Math.ceil(rawMax/step)*step;
+  const ys=niceScale(rs.length?Math.max(yMaxData*1.1,0.1):5);
+  const yMax=ys.max;
 
   const c=$('chart');
   const dpr=Math.min(window.devicePixelRatio||1,2);
@@ -1955,12 +1969,10 @@ function renderAnalysis(){
   ctx.fillStyle='#4d5b53';
   ctx.font='11px sans-serif';
   ctx.textAlign='right';
-  const yTicks=4;
-  for(let i=0;i<=yTicks;i++){
-    const v=(yMax/yTicks)*i;
+  for(let v=0;v<=yMax+1e-9;v+=ys.step){
     const y=yOf(v);
     ctx.beginPath();ctx.moveTo(pad.l,y);ctx.lineTo(cssW-pad.r,y);ctx.stroke();
-    ctx.fillText(Number.isInteger(v)?v:+v.toFixed(1),pad.l-6,y+4);
+    ctx.fillText(fmtSmart(+v.toFixed(4)),pad.l-6,y+4);
   }
   ctx.textAlign='left';
   ctx.fillText(unit,4,pad.t-4);
@@ -1972,35 +1984,6 @@ function renderAnalysis(){
     const x=xOf(d);
     ctx.beginPath();ctx.moveTo(x,pad.t);ctx.lineTo(x,pad.t+plotH);ctx.stroke();
     ctx.fillText(d+'日',x,cssH-12);
-  }
-
-  if(showTheory&&showBand){
-    ctx.fillStyle='rgba(213,94,0,.14)';
-    ctx.beginPath();
-    for(let d=0;d<=maxDay;d++){
-      const x=xOf(d),y=yOf(Math.min(yMax,calcTheory(meta,d,currentMetric)*1.15));
-      if(d===0)ctx.moveTo(x,y);else ctx.lineTo(x,y);
-    }
-    for(let d=maxDay;d>=0;d--){
-      const x=xOf(d),y=yOf(calcTheory(meta,d,currentMetric)*0.85);
-      ctx.lineTo(x,y);
-    }
-    ctx.closePath();
-    ctx.fill();
-  }
-
-  if(showTheory){
-    ctx.save();
-    ctx.strokeStyle='#d55e00';
-    ctx.lineWidth=2.5;
-    ctx.setLineDash([6,4]);
-    ctx.beginPath();
-    for(let d=0;d<=maxDay;d++){
-      const x=xOf(d),y=yOf(calcTheory(meta,d,currentMetric));
-      if(d===0)ctx.moveTo(x,y);else ctx.lineTo(x,y);
-    }
-    ctx.stroke();
-    ctx.restore();
   }
 
   if(fds.length)drawFertMarks(ctx,fds.map(f=>xOf(f.day)),pad.t,pad.t+plotH);
@@ -2030,69 +2013,39 @@ function renderAnalysis(){
     ctx.fillStyle='#4d5b53';
     ctx.font='12px sans-serif';
     ctx.textAlign='center';
-    ctx.fillText(ex?`${metricLabel}を記録すると、ここに折れ線で表示されます`:'実測を記録すると理論値との比較が表示されます',pad.l+plotW/2,pad.t+plotH/2);
+    ctx.fillText(`${metricLabel}を記録すると、ここに折れ線で表示されます`,pad.l+plotW/2,pad.t+plotH/2);
   }
 
-  if(ex){
-    $('anTheory').textContent='—';$('anDiff').textContent='この項目には理論値がありません';
-    $('anForecast').textContent='—';$('anForecastDay').textContent='';
-    const hint={fruits:'実の数は、花がさいたあとに増えていきます。赤くなった実をとると減ることもあるので、メモにとった数を書いておくとあとで見返せます。',
-      brix:'糖度は実の甘さの目安です。同じ日でも実によってちがうので、はかった実の色や大きさもメモしておくとくらべやすくなります。',
-      flowers:'花の数は、さいている花を数えます。しぼんだ花をつむと、次の花がさきやすくなると言われています。'}[currentMetric]||'自分たちで決めた観察の項目です。はかる場所やはかり方をそろえると、くらべやすくなります。';
-    if(rs.length){
-      const latest=rs[rs.length-1];
-      $('anActual').textContent=`${fmtSmart(latest.val)} ${unit}`;
-      $('anActualDay').textContent=`${latest.day}日目（${latest.date.slice(5)}）`;
-      let t=`<b>${metricLabel}の記録</b>：${rs.length}件`;
-      if(rs.length>=2){const first=rs[0],dd=latest.val-first.val;t+=` ／ ${first.day}日目の ${fmtSmart(first.val)}${unit} から ${latest.day}日目の ${fmtSmart(latest.val)}${unit}（${dd>=0?'+':''}${fmtSmart(+dd.toFixed(1))}${unit}）`}
-      $('analysisSummary').innerHTML=t+`<br><span class="muted">${hint}</span>`;
-    }else{
-      $('anActual').textContent='—';$('anActualDay').textContent='未記録';
-      $('analysisSummary').innerHTML=`<b>${metricLabel}</b>の記録はまだありません。「記録する」で入れると、ここに折れ線で表示されます。<br><span class="muted">${hint}</span>`;
-    }
-    afterAnalysis(p,meta,fds);
-    return;
-  }
-  const refDay=rs.length?rs[rs.length-1].day:todayDay;
-  const thAtRef=calcTheory(meta,refDay,currentMetric);
-  const fcDay=refDay+14;
-  const fcVal=calcTheory(meta,fcDay,currentMetric);
-
-  $('anForecast').textContent=`${fmt(fcVal,isLeaf?0:1)} ${unit}`;
-  $('anForecastDay').textContent=`${fcDay}日目（${addDays(meta.startDate,fcDay).slice(5)}）`;
-
+  const hint={fruits:'実の数は、花がさいたあとに増えていきます。赤くなった実をとると減ることもあるので、メモにとった数を書いておくとあとで見返せます。',
+    brix:'糖度は実の甘さの目安です。同じ日でも実によってちがうので、はかった実の色や大きさもメモしておくとくらべやすくなります。',
+    flowers:'花の数は、さいている花を数えます。しぼんだ花をつむと、次の花がさきやすくなると言われています。',
+    height:'線のかたむきが急なところは、よくのびた時期です。天気や追肥の日、クラスのグラフとくらべてみましょう。',
+    stem:'茎の太さは、いつも同じ高さ（たとえば子葉のすぐ上）ではかると、くらべやすくなります。細いのに高くのびているときは、日当たりも見てみましょう。',
+    leaves:'葉の枚数の増え方が変わったところに、天気や水やり、追肥などのちがいがなかったか、記録を見返してみましょう。'}[currentMetric]||'自分たちで決めた観察の項目です。はかる場所やはかり方をそろえると、くらべやすくなります。';
+  const nf=v=>fmtSmart(+Number(v).toFixed(1));
   if(rs.length){
-    const latest=rs[rs.length-1];
-    const diff=latest.val-thAtRef;
-    const ratio=thAtRef>0?(latest.val/thAtRef*100):0;
-    $('anActual').textContent=`${latest.val} ${unit}`;
+    const latest=rs[rs.length-1],first=rs[0];
+    $('anActual').textContent=`${fmtSmart(latest.val)} ${unit}`;
     $('anActualDay').textContent=`${latest.day}日目（${latest.date.slice(5)}）`;
-    $('anTheory').textContent=`${fmt(thAtRef,isLeaf?0:1)} ${unit}`;
-    $('anDiff').textContent=`差 ${diff>=0?'+':''}${fmt(diff,isLeaf?0:1)} ${unit}（${Math.round(ratio)}%）`;
-
-    const mae=rs.reduce((s,r)=>s+Math.abs(r.val-calcTheory(meta,r.day,currentMetric)),0)/rs.length;
-    let rateTxt='';
+    let t=`<b>${metricLabel}の記録</b>：${rs.length}件`;
     if(rs.length>=2){
-      const span=rs[rs.length-1].day-rs[0].day;
-      if(span>0){
-        const actualRate=(rs[rs.length-1].val-rs[0].val)/span;
-        const theoryRate=calcTheoryRate(meta,latest.day,currentMetric);
-        rateTxt=`<br>平均成長速度：実測 <b>${fmt(actualRate,2)} ${unit}/日</b> ／ 現在の理論速度 <b>${fmt(theoryRate,2)} ${unit}/日</b>`;
-      }
+      const dd=latest.val-first.val,span=latest.day-first.day;
+      $('anChange').textContent=`${dd>=0?'+':''}${nf(dd)} ${unit}`;
+      $('anChangeDay').textContent=`${first.day}日目→${latest.day}日目`;
+      $('anRate').textContent=span>0?`${dd>=0?'+':''}${fmt(dd/span,2)} ${unit}/日`:'—';
+      $('anRateDay').textContent=span>0?`${span}日間の平均`:'同じ日の記録です';
+      t+=` ／ ${first.day}日目の ${fmtSmart(first.val)}${unit} から ${latest.day}日目の ${fmtSmart(latest.val)}${unit}（${dd>=0?'+':''}${nf(dd)}${unit}）`;
+    }else{
+      $('anChange').textContent='—';$('anChangeDay').textContent='2回記録すると出ます';
+      $('anRate').textContent='—';$('anRateDay').textContent='';
     }
-    let evalTxt='標準範囲（理論値の±15%）内で順調に成長しています。';
-    if(ratio<85)evalTxt='理論値よりややゆっくり成長しています。日照・温度・水分・栄養などを考察ラボで整理してみましょう。';
-    else if(ratio>115)evalTxt='理論値より大きく伸びています。順調な成長か、光不足による徒長（ひょろ伸び）か、茎の太さや葉色もあわせて確認しましょう。';
-
-    $('analysisSummary').innerHTML=`<b>${metricLabel}の分析</b>：記録 ${rs.length}件 ／ 理論値との平均誤差（MAE）<b>±${fmt(mae,1)} ${unit}</b>${rateTxt}<br><span class="muted">${evalTxt}</span>`;
+    $('analysisSummary').innerHTML=t+`<br><span class="muted">${hint}</span>`;
   }else{
-    $('anActual').textContent='—';
-    $('anActualDay').textContent='未記録';
-    $('anTheory').textContent=`${fmt(thAtRef,isLeaf?0:1)} ${unit}`;
-    $('anDiff').textContent=`今日（${refDay}日目）の目安`;
-    $('analysisSummary').innerHTML=`<b>${metricLabel}の理論カーブ</b>を表示しています。開始日（${meta.startDate}）から現在 ${todayDay}日目の理論値は <b>${fmt(thAtRef,isLeaf?0:1)} ${unit}</b> です。観察を記録すると実測と理論値の差が自動計算されます。`;
+    $('anActual').textContent='—';$('anActualDay').textContent='未記録';
+    $('anChange').textContent='—';$('anChangeDay').textContent='';
+    $('anRate').textContent='—';$('anRateDay').textContent='';
+    $('analysisSummary').innerHTML=`<b>${metricLabel}</b>の記録はまだありません。「記録する」で入れると、ここに折れ線で表示されます。<br><span class="muted">${hint}</span>`;
   }
-
   afterAnalysis(p,meta,fds);
 }
 // 追肥した日：グラフの下に▲（点線つき）
@@ -2139,7 +2092,7 @@ function renderBrixCard(p,meta,fds){
   }
   const cd=data.classData;
   if(cd&&Array.isArray(cd.members)){
-    const others=classMpsFor(p).filter(mp=>mp.uid!==myUid).map(mp=>({tr:cleanTrain(mp.training),st:brixStat(brixPts(mp.records,mp.startDate)),fs:fertList(mp.records,mp.startDate)}));
+    const others=classMpsFor(p).filter(mp=>!isSelf(mp)).map(mp=>({tr:cleanTrain(mp.training),st:brixStat(brixPts(mp.records,mp.startDate)),fs:fertList(mp.records,mp.startDate)}));
     const ob=others.filter(x=>x.st);
     if(ob.length){
       const vs=ob.map(x=>x.st.last.v),m=meanOf(vs);
@@ -2156,16 +2109,10 @@ function renderBrixCard(p,meta,fds){
 function renderHistory(p,meta){
   $('history').innerHTML=data.records
     .filter(r=>r.plant===p)
-    .sort((a,b)=>b.date.localeCompare(a.date))
+    .sort(recDesc)
     .map(r=>{
       const day=Math.max(0,daysBetween(meta.startDate,r.date));
-      const thH=calcTheory(meta,day,'height');
-      const thL=calcTheory(meta,day,'leaves');
-      const hDiff=r.height!==''?Number(r.height)-thH:null;
-      const lDiff=r.leaves!==''?Number(r.leaves)-thL:null;
-      const hInfo=hDiff!==null?` <span class="muted">（理論 ${fmt(thH)} / 差 ${hDiff>=0?'+':''}${fmt(hDiff)}）</span>`:'';
-      const lInfo=lDiff!==null?` <span class="muted">（理論 ${fmt(thL,0)} / 差 ${lDiff>=0?'+':''}${fmt(lDiff,0)}）</span>`:'';
-      return `<div class="record"><b>${r.date}</b>（栽培 ${day}日目）${wxText(r)?` <span class="wx">${esc(wxText(r))}</span>`:''}<br>草丈 ${r.height||'—'} cm${hInfo}<br>葉 ${r.leaves||'—'} 枚${lInfo}${r.stem?` ／ 茎 ${r.stem} mm`:''}${extraText(r)?` ／ ${esc(extraText(r))}`:''}<br>${esc(r.condition)}<br>${esc(r.notes)}${isImg(r.photo)?`<img class="preview" src="${esc(r.photo)}" alt="観察写真">`:(r.photoId&&ID_RE.test(r.photoId)&&syncReady()?`<br><button class="smallbtn ghost" data-my-photo="${esc(r.photoId)}">📷 写真を見る（先生のドライブから）</button><img class="preview hidden" data-my-photo-img="${esc(r.photoId)}" alt="観察写真">`:'')}${commentHtml(r)}
+      return `<div class="record"><b>${r.date}</b>（栽培 ${day}日目）${wxText(r)?` <span class="wx">${esc(wxText(r))}</span>`:''}<br>草丈 ${r.height||'—'} cm<br>葉 ${r.leaves||'—'} 枚${r.stem?` ／ 茎 ${r.stem} mm`:''}${extraText(r)?` ／ ${esc(extraText(r))}`:''}<br>${esc(r.condition)}<br>${esc(r.notes)}${isImg(r.photo)?`<img class="preview" src="${esc(r.photo)}" alt="観察写真">`:(r.photoId&&ID_RE.test(r.photoId)&&syncReady()?`<br><button class="smallbtn ghost" data-my-photo="${esc(r.photoId)}">📷 写真を見る（先生のドライブから）</button><img class="preview hidden" data-my-photo-img="${esc(r.photoId)}" alt="観察写真">`:'')}${commentHtml(r)}
         <div class="btnrow" style="margin-top:6px"><button class="smallbtn ghost" data-rec-edit="${esc(String(r.id))}">直す</button><button class="smallbtn ghost" data-rec-del="${esc(String(r.id))}">消す</button></div></div>`;
     }).join('')||'記録はまだありません。';
   $('history').querySelectorAll('[data-rec-edit]').forEach(b=>b.onclick=()=>startEdit(b.dataset.recEdit));
@@ -2177,22 +2124,21 @@ function renderThinkRef(){
   const p=$('analysisPlant').value||data.plants[0];
   if(!p)return;
   const meta=ensureMeta(p);
-  const rs=data.records.filter(r=>r.plant===p&&r.height!=='').sort((a,b)=>b.date.localeCompare(a.date));
+  const rs=data.records.filter(r=>r.plant===p&&r.height!=='').sort(recDesc);
   let html='';
   if(rs.length){
     const r=rs[0];
     const day=Math.max(0,daysBetween(meta.startDate,r.date));
-    const th=calcTheory(meta,day,'height');
-    const diff=Number(r.height)-th;
-    const ratio=th>0?Math.round(Number(r.height)/th*100):0;
-    html=`<b>参考データ（${esc(p)}・${day}日目）</b><br>最新草丈 <b>${r.height} cm</b> ／ 理論値 <b>${fmt(th)} cm</b>（差 ${diff>=0?'+':''}${fmt(diff)} cm・理論値の ${ratio}%）`;
+    html=`<b>参考データ（${esc(p)}・${day}日目）</b><br>最新草丈 <b>${esc(String(r.height))} cm</b>`;
+    const pr=rs[1];
+    if(pr){const dd=Number(r.height)-Number(pr.height),gap=daysBetween(pr.date,r.date);html+=` ／ 前の記録（${pr.date.slice(5)}）から ${dd>=0?'+':''}${fmtSmart(+dd.toFixed(1))} cm（${gap}日間）`}
     const cmps=classMpsFor(p);
     if(cmps.length){
       const cst=classStats(cmps,'height').per.get(day);
       if(cst)html+=`<br>同じ ${day}日目のクラス平均 <b>${fmt(cst.mean)} cm</b>（範囲 ${fmt(cst.min)}〜${fmt(cst.max)} cm）`;
     }
   }else{
-    html=`<b>参考データ（${esc(p)}）</b>：草丈を記録すると、ここに理論値との差が表示されます。`;
+    html=`<b>参考データ（${esc(p)}）</b>：草丈を記録すると、ここに前の記録からののびが表示されます。`;
   }
   const exl=extrasOfPlant(p);
   if(exl.length){
@@ -2213,7 +2159,7 @@ function renderThinkRef(){
 }
 // 天気・気温と成長のくらべ（2回の草丈の記録のあいだに、1日あたり何cmのびたか）
 function growthSegments(p){
-  const rs=data.records.filter(r=>r.plant===p&&r.height!==''&&r.height!=null&&isDate(r.date)&&Number.isFinite(Number(r.height))).sort((a,b)=>a.date.localeCompare(b.date));
+  const rs=data.records.filter(r=>r.plant===p&&r.height!==''&&r.height!=null&&isDate(r.date)&&Number.isFinite(Number(r.height))).sort(recAsc);
   const segs=[];
   for(let i=1;i<rs.length;i++){
     const d=daysBetween(rs[i-1].date,rs[i].date);
@@ -2286,7 +2232,7 @@ function renderCompare(){
       (cmps.length?`「${esc(groupLabel(g))}」を育てている ${cmps.length}人とくらべます。`:`このクラスデータには「${esc(groupLabel(g))}」の記録がありません（入っている植物：${groups.map(x=>esc(groupLabel(x))).join('、')||'なし'}）。マイ植物で植物の種類（プリセット）を確かめてください。`);
   }
   if(cd&&sameTr){
-    const oAll=allCmps.filter(mp=>mp.uid!==myUid).length,oSame=cmps.filter(mp=>mp.uid!==myUid).length;
+    const oAll=allCmps.filter(mp=>!isSelf(mp)).length,oSame=cmps.filter(mp=>!isSelf(mp)).length;
     $('cmpClassInfo').innerHTML+=oAll&&!oSame
       ?`<br><b>仕立て方が自分と同じ「${esc(trainLabel(myTr))}」の人は、ほかにいません</b>（同じ植物の人は自分のほかに ${oAll}人）。「すべての人とくらべる」にもどしてください。クラスのデータが古いと、仕立て方が入っていないことがあります。`
       :`<br>仕立て方が自分と同じ「${esc(trainLabel(myTr))}」の人だけにしぼっています（自分のほかに ${oSame}人）。`;
@@ -2296,7 +2242,7 @@ function renderCompare(){
     canvas:$('cmpChart'),legend:$('cmpLegend'),stats:$('cmpStats'),summary:$('cmpSummary'),
     metric:cmpMetric,classMps:cmps,own,ownName:'',
     showOwn:$('cmpOwn').checked,showMean:$('cmpMean').checked,spread:$('cmpSpread').value,showAll:$('cmpAll').checked,
-    isOthers:mp=>mp.uid!==myUid
+    isOthers:mp=>!isSelf(mp)
   });
   $('pfClass').value=data.profile.className||'';
   $('pfNumber').value=data.profile.number||'';
@@ -2328,6 +2274,7 @@ function go(page){
   if(page==='home')pullMine(false);
   if(page==='observe')updateObserveHint();
   if(page!=='observe'&&editingId)endEdit();
+  if(page!=='observe')closeItemPanel();
   if(page==='think')renderThinkRef();
   if(page==='plants')renderFieldForm();
   if(page==='compare'){renderCompare();if(syncReady()&&Date.now()-(data.sync.lastClassPull||0)>180000)pullClass(false)}
@@ -2368,8 +2315,21 @@ async function shareText(name,text,mime){
 }
 async function copyCode(box,code){
   box.value=code;box.classList.remove('hidden');
-  try{await navigator.clipboard.writeText(code);return true}
-  catch(e){box.focus();box.select();return false}
+  box.onfocus=box.onclick=()=>{try{box.select()}catch(e){}};
+  try{
+    if(!navigator.clipboard||!navigator.clipboard.writeText)throw new Error('');
+    await Promise.race([navigator.clipboard.writeText(code),new Promise((_,ng)=>setTimeout(()=>ng(new Error('')),2000))]);
+    return true;
+  }catch(e){
+    try{box.focus();box.select();box.setSelectionRange&&box.setSelectionRange(0,code.length);if(document.execCommand&&document.execCommand('copy'))return true}catch(e2){}
+    return false;
+  }
+}
+// コピーできなかったときの案内（Googleサイトにうめこんだときなど）
+function copyFail(what){
+  let t=`コピーできませんでした。下の欄をおすと${what}が全部えらばれるので、そのまま手でコピーしてください（iPadは長おし →「コピー」）。`;
+  try{if(window.top!==window.self)t+='Googleサイトなどにうめこんだ画面では、コピーが止められることがあります。アプリを直接開いた画面ならコピーボタンが使えます。'}catch(e){t+='Googleサイトなどにうめこんだ画面では、コピーが止められることがあります。'}
+  return t;
 }
 function numStr(v){
   if(v===''||v==null)return '';
@@ -2399,7 +2359,7 @@ function cleanPlant(p,withText){
   const name=String((p&&p.name)||'').slice(0,40);
   const group=typeof (p&&p.group)==='string'&&p.group?p.group.slice(0,60):groupKey(preset,name);
   return {name,preset,group,startDate:isDate(p&&p.startDate)?p.startDate:'',germDate:isDate(p&&p.germDate)?p.germDate:'',training:cleanTrain(p&&p.training),
-    ...(withText&&cleanVariety(p&&p.variety)?{variety:cleanVariety(p.variety)}:{}),...(baseOf(p)?{baseAmt:baseOf(p).amt,baseUnit:baseOf(p).unit}:{}),
+    ...(withText&&cleanVariety(p&&p.variety)?{variety:cleanVariety(p.variety)}:{}),...(baseOf(p)?{baseAmt:baseOf(p).amt,baseUnit:baseOf(p).unit}:{}),...itemSetOf(p),
     records:(Array.isArray(p&&p.records)?p.records:[]).slice(0,1000).map(r=>cleanRecord(r,withText)).filter(r=>r.date)};
 }
 function cleanSubmission(o){
@@ -2437,7 +2397,7 @@ function buildSubmission(){
     exportedAt:new Date().toISOString(),
     plants:data.plants.map(p=>{
       const m=ensureMeta(p);
-      return {name:p,preset:m.preset,group:groupOf(p),startDate:m.startDate,germDate:m.germDate||'',...(cleanTrain(m.training)?{training:m.training}:{}),...(cleanVariety(m.variety)?{variety:cleanVariety(m.variety)}:{}),...(baseOf(m)?{baseAmt:baseOf(m).amt,baseUnit:baseOf(m).unit}:{}),
+      return {name:p,preset:m.preset,group:groupOf(p),startDate:m.startDate,germDate:m.germDate||'',...(cleanTrain(m.training)?{training:m.training}:{}),...(cleanVariety(m.variety)?{variety:cleanVariety(m.variety)}:{}),...(baseOf(m)?{baseAmt:baseOf(m).amt,baseUnit:baseOf(m).unit}:{}),...itemSetOf(m),
         records:data.records.filter(r=>r.plant===p).map(r=>({rid:String(r.id),date:r.date,height:r.height,leaves:r.leaves,stem:r.stem||'',...xOf(r),condition:r.condition||'',weather:r.weather||'',temp:r.temp??'',notes:withNotes?(r.notes||''):''}))};
     }),
     thoughts:withNotes?data.thoughts.slice(0,30):[]
@@ -2524,7 +2484,7 @@ function fillGroupSelect(el,withAll){
   el.innerHTML=(withAll?'<option value="all">すべて</option>':'')+gs.map(g=>`<option value="${esc(g)}">${esc(groupLabel(g))}</option>`).join('');
   if([...el.options].some(o=>o.value===old))el.value=old;
 }
-function lastRec(pl){return pl.records.slice().sort((a,b)=>a.date.localeCompare(b.date)).pop()}
+function lastRec(pl){return pl.records.slice().sort(recAsc).pop()}
 function lastVal(pl,metric){const p=pointsOf(pl,metric);return p.length?p[p.length-1]:null}
 function flagsFor(s,pl,statsCache){
   const tags=[];
@@ -2575,7 +2535,7 @@ function renderTHome(){
       if(lr&&lr.condition&&lr.condition!=='元気')isCare=true;
       const h=lastVal(pl,'height'),l=lastVal(pl,'leaves'),st=lastVal(pl,'stem');
       const tags=flagsFor(s,pl,cache).map(([c,t])=>`<span class="tag ${c}">${esc(t)}</span>`).join('');
-      return `<div class="muted">${esc(pl.name||groupLabel(pl.group))}${pl.variety?`（${esc(pl.variety)}）`:''}：発芽 ${gd!=null?gd+'日':'—'} ／ 草丈 ${h?fmtSmart(h.v)+'cm':'—'}・葉 ${l?fmtSmart(l.v)+'枚':'—'}・茎 ${st?fmtSmart(st.v)+'mm':'—'}${extrasOfGroup(pl.group).map(k=>{const v=lastVal(pl,k);return v?`・${METRICS[k].label} ${fmtSmart(v.v)}${METRICS[k].unit}`:''}).join('')}${extrasOfGroup(pl.group).includes('brix')?`・${esc(trainShort(pl.training))}`:''}${baseOf(pl)?`・元肥 ${baseOf(pl).amt}${baseOf(pl).unit}`:''}${pl.records.some(isFert)?`・追肥 ${pl.records.filter(isFert).length}回`:''}${lr?`（最終 ${lr.date.slice(5)}）`:''}</div>${tags?`<div class="tags">${tags}</div>`:''}`;
+      return `<div class="muted">${esc(pl.name||groupLabel(pl.group))}${pl.variety?`（${esc(pl.variety)}）`:''}：発芽 ${gd!=null?gd+'日':'—'} ／ 草丈 ${h?fmtSmart(h.v)+'cm':'—'}・葉 ${l?fmtSmart(l.v)+'枚':'—'}・茎 ${st?fmtSmart(st.v)+'mm':'—'}${extrasWithData(extrasOfGroup(pl.group),[pl]).map(k=>{const v=lastVal(pl,k);return v?`・${METRICS[k].label} ${fmtSmart(v.v)}${METRICS[k].unit}`:''}).join('')}${extrasOfGroup(pl.group).includes('brix')?`・${esc(trainShort(pl.training))}`:''}${baseOf(pl)?`・元肥 ${baseOf(pl).amt}${baseOf(pl).unit}`:''}${pl.records.some(isFert)?`・追肥 ${pl.records.filter(isFert).length}回`:''}${lr?`（最終 ${lr.date.slice(5)}）`:''}</div>${tags?`<div class="tags">${tags}</div>`:''}`;
     }).join('');
     if(isStale)stale++;
     if(isCare)care++;
@@ -2615,7 +2575,7 @@ function renderTDetail(){
   let noRid=false;
   const plantHtml=s.plants.map(pl=>{
     const gd=germDaysOf(pl);
-    const recs=pl.records.slice().sort((a,b)=>b.date.localeCompare(a.date));
+    const recs=pl.records.slice().sort(recDesc);
     if(recs.some(r=>!r.rid))noRid=true;
     const shown=tShowAll?recs:recs.slice(0,6);
     return `<div class="record"><b>🌱 ${esc(pl.name||groupLabel(pl.group))}</b>（${esc(groupLabel(pl.group))}）
@@ -2694,7 +2654,7 @@ async function tMakeRestoreCode(s){
 function renderTGraph(){
   fillGroupSelect($('tgGroup'),false);
   const g=$('tgGroup').value;
-  tMetric=fitSeg('[data-t-metric]','tMetric',tMetric,g?extrasOfGroup(g):[],'germ');
+  tMetric=fitSeg('[data-t-metric]','tMetric',tMetric,g?extrasWithData(extrasOfGroup(g),teacherMps(g)):[],'germ');
   const canTrain=!!g&&extrasOfGroup(g).includes('brix');
   $('tgTrainRow').classList.toggle('hidden',!canTrain);
   const tf=canTrain?$('tgTrain').value:'all';
@@ -2733,14 +2693,25 @@ function renderTData(){
   $('tSchool').value=tdata.school==='jh'?'jh':'es';
   const sy=tdata.sync;
   $('shUrl').value=sy.url||'';$('shClassKey').value=sy.classKey||'';$('shTeacherKey').value=sy.teacherKey||'';
-  $('shJoinArea').classList.toggle('hidden',!(sy.url&&sy.classKey));
+  const on=!!(sy.url&&sy.classKey&&sy.teacherKey&&sy.checked!==false);
+  $('shJoinArea').classList.toggle('hidden',!on);
+  $('shEasy').classList.toggle('hidden',on);
+  {const mn=$('shManual'),st=on?'on':'off';if(mn.dataset.state!==st){mn.dataset.state=st;mn.open=!on}
+   $('shManualSum').textContent=on?'つなぎ先・合言葉を見る・変える':'もう準備してあるとき（スクリプトを公開ずみで、合言葉がある）';
+   $('shManualNote').classList.toggle('hidden',on)}
+  $('shConnected').classList.toggle('hidden',!on);
+  if(on)$('shConnected').innerHTML=`<span class="syncdot ok"></span><b>スプレッドシートとつながっています。</b>下の参加リンクを${JD()}にわたしてください。`;
+  if(!on&&tdata.setup&&tdata.setup.copied)$('shEasyCopyMsg').textContent='コードはコピーずみです（もう一度コピーしても同じ合言葉です）。';
   $('shOff').classList.toggle('hidden',!sy.url);
   $('tShareClass').classList.toggle('hidden',!canShareFiles());
 }
+// ほかの児童の uid は出さず、もとにもどせない短い印にする（自分の印は自分の端末で同じ計算をして見分ける）
+function memberTag(uid){return ID_RE.test(String(uid||''))?'h'+strHash('plab-member:'+uid).split(':')[0]:''}
+function isSelf(mp){return !!mp&&(mp.uid===myUid||(!!mp.uid&&mp.uid===memberTag(myUid)))}
 function buildClassFile(){
   const list=studentsSorted();
   return {type:'plantlab-class',version:1,className:tdata.className||'',school:tdata.school==='jh'?'jh':'es',exportedAt:new Date().toISOString(),sample:list.some(s=>s.sample),
-    members:list.map(s=>({uid:s.uid,plants:s.plants.map(p=>({preset:p.preset,group:p.group,startDate:p.startDate,germDate:p.germDate,...(cleanTrain(p.training)?{training:p.training}:{}),...(baseOf(p)?{baseAmt:baseOf(p).amt,baseUnit:baseOf(p).unit}:{}),
+    members:list.map((s,i)=>({uid:memberTag(s.uid)||'m'+(i+1),plants:s.plants.map(p=>({preset:p.preset,group:p.group,startDate:p.startDate,germDate:p.germDate,...(cleanTrain(p.training)?{training:p.training}:{}),...(baseOf(p)?{baseAmt:baseOf(p).amt,baseUnit:baseOf(p).unit}:{}),
       records:p.records.map(r=>({date:r.date,height:r.height,leaves:r.leaves,stem:r.stem,...xOf(r)}))}))}))};
 }
 function classFileName(){return `PlantLab_クラスデータ_${(tdata.className||'クラス').replace(/[\\/:*?"<>|\s]/g,'')}_${today()}.json`}
@@ -2771,8 +2742,8 @@ function buildCsv(){
   studentsSorted().forEach(s=>s.plants.forEach(pl=>{
     const gd=germDaysOf(pl);
     const base=[s.number,s.nickname,pl.name,groupLabel(pl.group),pl.startDate,pl.germDate,gd??''];
-    const recs=pl.records.slice().sort((a,b)=>a.date.localeCompare(b.date));
-    if(!recs.length)rows.push([...base,'','','','','','','','','','','','','','']);
+    const recs=pl.records.slice().sort(recAsc);
+    if(!recs.length)rows.push([...base,...Array(17).fill(''),cleanTrain(pl.training)?TRAININGS[pl.training]:'',pl.variety||'',baseOf(pl)?baseOf(pl).amt:'',baseOf(pl)?baseOf(pl).unit:'','','','']);
     recs.forEach(r=>{const c=tCommentOf(s,r.rid);rows.push([...base,r.date,isDate(pl.startDate)?daysBetween(pl.startDate,r.date):'',r.height,r.leaves,r.stem,r.condition,r.notes,r.weather||'',r.temp??'',tPhotoOf(s,r.rid)?'あり':'',c?c.text:'',r.fruits??'',r.brix??'',r.flowers??'',isFert(r)?'した':'',isFert(r)?(r.fertAmt||''):'',isFert(r)?fUnit(r.fertUnit):'',cleanTrain(pl.training)?TRAININGS[pl.training]:'',pl.variety||'',baseOf(pl)?baseOf(pl).amt:'',baseOf(pl)?baseOf(pl).unit:'',r.c1??'',r.c2??'',r.c3??''])});
   }));
   return '\ufeff'+rows.map(r=>r.map(csvCell).join(',')).join('\r\n');
@@ -2817,7 +2788,73 @@ function enterTeacher(){
 
 // ---------- イベント ----------
 document.querySelectorAll('nav button').forEach(b=>b.addEventListener('click',()=>go(b.dataset.page)));
+let lastObsPlant='';
+function itemLabel(k){return CUSTOM_KEYS.includes(k)?customName(k):(METRICS[k]?METRICS[k].label:k)}
+$('plantSelect').addEventListener('change',()=>{
+  const from=lastObsPlant,to=$('plantSelect').value;
+  if(!from||!to||from===to||!data.plants.includes(from))return;
+  const keep=itemsOf(to);
+  const lost=ITEM_KEYS.filter(k=>!keep.includes(k)&&$(k)&&String($(k).value).trim()!=='');
+  if(lost.length&&!confirm(`「${to}」には「${lost.map(itemLabel).join('」「')}」の項目がありません。植物を変えると、入れた数は保存されずに消えます。植物を変えますか？`))$('plantSelect').value=from;
+});
 $('plantSelect').addEventListener('change',updateObserveHint);
+// ---------- 記録する画面で、観察の項目を変える ----------
+function itemLabel(k){
+  if(CUSTOM_KEYS.includes(k))return customName(k)+(customUnit(k)?`（${customUnit(k)}）`:'');
+  return METRICS[k].label+(k==='leaves'?'':`（${METRICS[k].unit}）`);
+}
+function closeItemPanel(){$('itemPanel').classList.add('hidden');$('itemEdit').classList.remove('hidden');$('itemMsg').textContent=''}
+function openItemPanel(){
+  const p=activePlant();if(!p)return;
+  const m=ensureMeta(p),it=itemsOf(p),lock=lockedCustom();
+  $('itemPanel').dataset.plant=p;
+  $('itemTitle').textContent=`「${p}」で記録する項目`;
+  const builtins=BASE_KEYS.concat(ADDABLE);
+  $('itemChecks').innerHTML=builtins.map(k=>`<label class="checkline"><input type="checkbox" data-item-key="${k}"${it.includes(k)?' checked':''}><span>${esc(itemLabel(k))}</span></label>`).join('');
+  const d=cleanFields(data.fields);
+  $('itemCustom').innerHTML=CUSTOM_KEYS.map((k,i)=>`<div class="itemrow"><label class="checkline" title="この植物で記録する"><input type="checkbox" data-item-key="${k}"${(d[i].name?it.includes(k):true)?' checked':''}${lock?' disabled':''}><span></span></label><input type="text" data-item-name="${i}" maxlength="12" value="${esc(d[i].name)}" placeholder="${i===0?'例：葉の面積':'項目'+(i+1)+'の名前'}"${lock?' disabled':''}><input type="text" data-item-unit="${i}" maxlength="8" value="${esc(d[i].unit)}" placeholder="${i===0?'例：cm²':'単位'}"${lock?' disabled':''}></div>`).join('');
+  $('itemCustomNote').textContent=lock?'自分で決める項目は、先生がクラスで決めています。変えるときは、先生から新しい参加リンクをもらってください。'
+    :'名前を入れると項目がふえます（どの植物にも出ます）。名前を消すと項目がなくなります（前に入れた数は消えません）。左のチェックを外すと、この植物にだけ出なくなります。';
+  $('itemMsg').textContent='';
+  $('itemPanel').classList.remove('hidden');$('itemEdit').classList.add('hidden');
+  void m;
+}
+$('itemEdit').addEventListener('click',openItemPanel);
+$('itemCancel').addEventListener('click',closeItemPanel);
+$('itemSave').addEventListener('click',()=>{
+  const p=$('itemPanel').dataset.plant;if(!p||!data.plants.includes(p)){closeItemPanel();return}
+  const m=ensureMeta(p),lock=lockedCustom();
+  const checked=k=>{const c=$('itemPanel').querySelector(`[data-item-key="${k}"]`);return !!(c&&c.checked)};
+  const before=JSON.stringify([m.hideItems,m.addItems,data.fields]);
+  let newFields=null;
+  if(!lock){
+    newFields=cleanFields([0,1,2].map(i=>({name:$('itemPanel').querySelector(`[data-item-name="${i}"]`).value,unit:$('itemPanel').querySelector(`[data-item-unit="${i}"]`).value})));
+    const names=newFields.map(f=>f.name).filter(Boolean);
+    if(new Set(names).size!==names.length){$('itemMsg').textContent='同じ名前の項目が2つあります。名前を変えてください。';return}
+    const builtinNames=BASE_KEYS.concat(ADDABLE).map(k=>METRICS[k].label);
+    const dup=names.find(n=>builtinNames.includes(n));
+    if(dup){$('itemMsg').textContent=`「${dup}」は上のチェックで出せます。ちがう名前にしてください。`;return}
+  }
+  const base=extrasFor(m.preset,p);
+  const hide=[],add=[];
+  BASE_KEYS.concat(ADDABLE).forEach(k=>{
+    const on=checked(k),def=BASE_KEYS.includes(k)||base.includes(k);
+    if(def&&!on)hide.push(k);
+    if(!def&&on)add.push(k);
+  });
+  CUSTOM_KEYS.forEach((k,i)=>{
+    const named=lock?activeCustom().includes(k):!!newFields[i].name;
+    if(named&&!lock&&!checked(k))hide.push(k);
+  });
+  const old=[m.hideItems,m.addItems,data.fields,data.fieldsLock];
+  m.hideItems=hide;m.addItems=add;
+  if(newFields){data.fields=newFields;data.fieldsLock=false}
+  if(!saveLocal(true)){[m.hideItems,m.addItems,data.fields,data.fieldsLock]=old;$('itemMsg').textContent=FULL_MSG;return}
+  if(JSON.stringify([m.hideItems,m.addItems,data.fields])!==before)scheduleSync();
+  applyCustom();render();renderFieldForm();
+  closeItemPanel();updateObserveHint();
+  toast(`「${p}」で記録する項目を変えました`);
+});
 $('date').addEventListener('change',updateObserveHint);
 
 $('photo').addEventListener('change',e=>{
@@ -2837,11 +2874,13 @@ function renderFieldForm(){
   [1,2,3].forEach(i=>{$('fName'+i).value=d[i-1].name;$('fUnit'+i).value=d[i-1].unit;$('fName'+i).disabled=lock;$('fUnit'+i).disabled=lock});
   $('fieldSave').classList.toggle('hidden',lock);
   $('fieldNote').textContent=lock?`先生がクラスで決めた項目です。変えるときは、先生から新しい参加リンクをもらってください。`
-    :'草丈・葉・茎のほかに、はかりたいものを3つまで足せます（例：葉の面積 cm²）。名前を入れた項目が「記録する」に出て、グラフやクラス比較でも見られます。';
+    :'草丈・葉・茎のほかに、はかりたいものを3つまで足せます（例：葉の面積 cm²）。名前を入れた項目が「記録する」に出て、グラフやクラス比較でも見られます。「記録する」の「観察の項目を変える」からも変えられます。';
 }
 $('fieldSave').addEventListener('click',()=>{
   if(data.fieldsLock&&hasFields(data.fields))return;
-  data.fields=cleanFields([1,2,3].map(i=>({name:$('fName'+i).value,unit:$('fUnit'+i).value})));
+  const nf=cleanFields([1,2,3].map(i=>({name:$('fName'+i).value,unit:$('fUnit'+i).value})));
+  const bad=fieldNameProblem(nf);if(bad){$('fieldMsg').textContent=bad;return}
+  data.fields=nf;
   data.fieldsLock=false;
   persist();applyCustom();render();renderFieldForm();
   const n=activeCustom().length;
@@ -2861,13 +2900,13 @@ function endEdit(){
   const was=!!editingId;
   editingId=null;
   $('editBanner').classList.add('hidden');$('save').textContent='記録を保存する';
-  if(was)clearObserveForm();
+  if(was){clearObserveForm();const p=activePlant();if(p)updateExtraFields(p)}
 }
 function startEdit(id){
   const r=data.records.find(x=>String(x.id)===String(id));if(!r)return;
   if(!data.plants.includes(r.plant)){alert('この記録の植物が見つかりません。');return}
   go('observe');
-  clearObserveForm();
+  clearObserveForm();closeItemPanel();
   editingId=String(r.id);
   $('plantSelect').value=r.plant;$('date').value=r.date;
   updateObserveHint();
@@ -2881,6 +2920,19 @@ function startEdit(id){
   $('editTitle').textContent=`${r.date} の「${r.plant}」の記録を直しています。直したら下の「直した記録を保存する」をおしてください。`;
   $('editBanner').classList.remove('hidden');
   $('save').textContent='直した記録を保存する';
+}
+function deletePlant(p){
+  if(!p||!data.plants.includes(p))return;
+  if(data.plants.length<=1){alert('植物が1つだけのときは消せません。名前をまちがえたときは、先に正しい名前で植物を追加してから、こちらを消してください。');return}
+  const rs=data.records.filter(r=>r.plant===p);
+  if(!confirm(`「${p}」を消しますか？${rs.length?`\nこの植物の記録 ${rs.length}件も消えます。先生に送ってあった分も、次に送るときにシートから消えます。`:''}\n消すと、もとにはもどせません。`))return;
+  const before={plants:data.plants.slice(),meta:data.plantMeta[p],records:data.records.slice(),drop:(data.photoDrop||[]).slice()};
+  if(editingId&&rs.some(r=>String(r.id)===editingId))endEdit();
+  rs.forEach(r=>{if(r.photo||r.photoSent||r.photoId)markDrop(String(r.id))});
+  data.plants=data.plants.filter(x=>x!==p);delete data.plantMeta[p];data.records=data.records.filter(r=>r.plant!==p);
+  if(!saveLocal(true)){data.plants=before.plants;data.plantMeta[p]=before.meta;data.records=before.records;data.photoDrop=before.drop;alert(FULL_MSG);return}
+  scheduleSync();render();
+  toast(`「${p}」を消しました`);
 }
 function deleteRecord(id){
   const r=data.records.find(x=>String(x.id)===String(id));if(!r)return;
@@ -2913,7 +2965,17 @@ $('save').addEventListener('click',()=>{
   if(!$('date').value){alert('観察日を入力してください');return}
   const p=activePlant(),meta=ensureMeta(p),d=$('date').value;
   const germ=$('germToday').checked;
-  const exList=extrasOfPlant(p),xv={};
+  const shown=observeItems(p),exList=EXTRA_KEYS.filter(k=>shown.includes(k)),xv={};
+  BASE_KEYS.forEach(k=>{if(!shown.includes(k))$(k).value=''});
+  const bv={};
+  for(const k of BASE_KEYS){
+    const raw=String($(k).value).trim();
+    if(raw===''){bv[k]='';continue}
+    const n=Number(raw);
+    const good=Number.isFinite(n)&&n>=0&&(k==='leaves'?Number.isInteger(n)&&n<1000:k==='stem'?n<100:n<1000);
+    if(!good){alert(k==='height'?'草丈は0〜999の数で入れてください（cm・例：12.5）':k==='leaves'?'葉の枚数は0〜999の整数で入れてください':'茎の太さは0〜99の数で入れてください（mm・例：2.5）');return}
+    bv[k]=String(n);
+  }
   for(const k of EXTRA_KEYS){
     const raw=exList.includes(k)?String($(k).value).trim():'';
     if(raw===''){xv[k]='';continue}
@@ -2928,27 +2990,29 @@ $('save').addEventListener('click',()=>{
     const raw=String($('fertAmt').value).trim();
     if(raw!==''){const n=Number(raw);if(!(Number.isFinite(n)&&n>0&&n<10000)){alert('追肥の量は0より大きい数で入れてください（例：10）。量がわからないときは空のままでかまいません。');return}fAmt=String(n)}
   }
+  if(!germ&&daysBetween(meta.startDate,d)<0&&!(editingId&&(data.records.find(x=>String(x.id)===editingId)||{}).date===d)&&!confirm(`観察日（${d}）が、「${p}」の種まき日（開始日 ${meta.startDate}）より前です。\nこのまま保存すると、グラフでは0日目のところに出ます。日付のまちがいなら「キャンセル」をおして直してください。`))return;
   const oldGerm=meta.germDate;
   if(germ){
     if(daysBetween(meta.startDate,d)<0){alert('観察日が種まき日より前です。日付を確かめてください。');return}
     if(meta.germDate&&meta.germDate!==d&&!confirm(`発芽日は ${meta.germDate} と記録されています。${d} に変えますか？`))return;
     meta.germDate=d;
   }
-  const hasNum=$('height').value!==''||$('leaves').value!==''||$('stem').value!==''||EXTRA_KEYS.some(k=>xv[k]!=='')||fert;
+  const hasNum=bv.height!==''||bv.leaves!==''||bv.stem!==''||EXTRA_KEYS.some(k=>xv[k]!=='')||fert;
   const before=data.records.slice(),oldDrop=(data.photoDrop||[]).slice();
   const eIdx=editingId?data.records.findIndex(x=>String(x.id)===editingId):-1;
   if(editingId&&eIdx<0){alert('直す記録が見つかりませんでした。');endEdit();return}
   const old=eIdx>=0?data.records[eIdx]:null;
-  const keepPhoto=old&&!photoData&&!$('photoRemove').checked&&(old.photo||old.photoSent);
-  if(old&&!(hasNum||$('notes').value.trim()||photoData||keepPhoto)){alert('何も入っていません。この記録をなくすときは、「成長分析」の観察履歴にある「消す」を使ってください。');if(germ)meta.germDate=oldGerm;return}
+  const keepPhoto=old&&!photoData&&!$('photoRemove').checked&&(old.photo||old.photoSent||old.photoId);
+  const hasOther=!!($('weather').value||tempStr($('temp').value)!==''||$('condition').value!=='元気'||!shown.length);
+  if(old&&!(hasNum||$('notes').value.trim()||photoData||keepPhoto||hasOther)){alert('何も入っていません。この記録をなくすときは、「成長分析」の観察履歴にある「消す」を使ってください。');if(germ)meta.germDate=oldGerm;return}
   if(old||hasNum||$('notes').value.trim()||photoData||!germ){
     const rec={
       id:old?old.id:Date.now(),
       plant:p,
       date:d,
-      height:$('height').value,
-      leaves:$('leaves').value,
-      stem:$('stem').value,
+      height:bv.height,
+      leaves:bv.leaves,
+      stem:bv.stem,
       fruits:xv.fruits,brix:xv.brix,flowers:xv.flowers,c1:xv.c1,c2:xv.c2,c3:xv.c3,
       fert:fert?'1':'',fertAmt:fert?fAmt:'',fertUnit:fert?fU:'',
       condition:$('condition').value,
@@ -3008,54 +3072,33 @@ document.querySelectorAll('[data-an-metric]').forEach(b=>b.addEventListener('cli
   currentMetric=b.dataset.anMetric;
   renderAnalysis();
 }));
-['showTheory','showBand','showForecast'].forEach(id=>$(id).addEventListener('change',renderAnalysis));
-
-$('modelPreset').addEventListener('change',()=>{
-  const pk=$('modelPreset').value;
-  if(pk==='custom')return;
-  const pr=PRESETS[pk];
-  $('modelType').value=pr.modelType;
-  $('paramK').value=pr.K;
-  $('paramLeafK').value=pr.leafK;
-  $('paramR').value=pr.r;
-  $('paramT0').value=pr.t0;
-  $('paramH0').value=pr.h0;
-  $('paramV').value=pr.v;
-  $('paramLinK').value=pr.K;
-  $('paramLeafV').value=pr.leafV;
-  toggleModelFields();
-});
-
-$('modelType').addEventListener('change',toggleModelFields);
 
 $('saveModel').addEventListener('click',()=>{
   const p=$('analysisPlant').value||data.plants[0];
-  const isLin=$('modelType').value==='linear';
+  if(!p)return;
   const prev=ensureMeta(p);
-  data.plantMeta[p]={
-    preset:$('modelPreset').value,
-    startDate:$('modelStartDate').value||today(),
-    germDate:prev.germDate||'',
-    modelType:$('modelType').value,
-    K:Math.max(1,Number(isLin?$('paramLinK').value:$('paramK').value)||100),
-    leafK:Math.max(1,Number($('paramLeafK').value)||25),
-    r:Math.max(0.005,Number($('paramR').value)||0.08),
-    t0:Math.max(1,Number($('paramT0').value)||40),
-    h0:Math.max(0,Number($('paramH0').value)||0),
-    v:Math.max(0.05,Number($('paramV').value)||1.5),
-    leafV:Math.max(0.05,Number($('paramLeafV').value)||0.4)
-  };
+  const pk=PRESETS[$('modelPreset').value]?$('modelPreset').value:'custom';
+  const sd=$('modelStartDate').value||today();
+  if(prev.germDate&&daysBetween(sd,prev.germDate)<0){alert('開始日が発芽日より後になっています。日付を確かめてください。');return}
+  if(sd!==prev.startDate){
+    const early=data.records.filter(r=>r.plant===p&&isDate(r.date)&&r.date<sd).sort(recAsc);
+    if(early.length&&!confirm(`開始日を ${sd} にすると、「${p}」の記録 ${early.length}件が開始日より前になります（いちばん古い記録：${early[0].date}）。\nグラフでは0日目のところに出ます。このまま保存しますか？`))return;
+    if(sd>today()&&!confirm(`開始日 ${sd} は、今日より後の日付です。このまま保存しますか？`))return;
+  }
+  const m={...prev,preset:pk,startDate:sd};
+  if(pk!==prev.preset&&pk!=='custom'){const P=PRESETS[pk];Object.assign(m,{modelType:P.modelType,K:P.K,leafK:P.leafK,r:P.r,t0:P.t0,h0:P.h0,v:P.v,leafV:P.leafV})}
+  data.plantMeta[p]=m;
   persist();
   render();
-  alert('理論値設定を保存しました');
+  alert('植物の種類と開始日を保存しました');
 });
 
 const hintMap={
   yellow:'葉の黄化には、養分不足・水の過不足・日照・根の状態など複数の要因が考えられます。古い葉か新しい葉か、土の湿り具合も確認しましょう。',
-  slow:'成長の遅れ（理論値より低い状態）には、温度・光・水分・養分・根詰まり・植え付け時の傷みなどが関係することがあります。いつから理論値やクラス平均と離れ始めたかグラフで比べましょう。',
+  slow:'成長の遅れには、温度・光・水分・養分・根詰まり・植え付け時の傷みなどが関係することがあります。いつごろからのびが小さくなったか、グラフや前の記録、クラス平均とくらべましょう。',
   wilt:'しおれは水不足だけでなく、過湿による根の傷みや高温でも起こります。土の中の湿り具合と時間帯による変化を確認しましょう。',
-  stretch:'徒長（理論値より高すぎる・ひょろ長い状態）には光量不足や高温などが関係することがあります。日当たりと茎の太さ、節間の長さを観察しましょう。クラスの茎の太さとくらべるのも手がかりになります。',
-  none:'今の状態を保つために、葉色・新しい葉・土の乾き具合など、次回も同じ項目を観察して理論値との変化を比べましょう。'
+  stretch:'徒長（茎が細いのに高くのびる・ひょろ長い状態）には光量不足や高温などが関係することがあります。日当たりと茎の太さ、節間の長さを観察しましょう。クラスの茎の太さとくらべるのも手がかりになります。',
+  none:'今の状態を保つために、葉色・新しい葉・土の乾き具合など、次回も同じ項目を観察して前の記録との変化をくらべましょう。'
 };
 $('symptom').addEventListener('change',()=>{$('hints').textContent=hintMap[$('symptom').value]});
 $('hints').textContent=hintMap.yellow;
@@ -3100,7 +3143,7 @@ $('exportShare').addEventListener('click',async()=>{
 $('exportCode').addEventListener('click',async()=>{
   if(!checkProfile())return;
   const ok=await copyCode($('exportCodeBox'),toCode(buildSubmission()));
-  $('exportMsg').textContent=ok?'コードをコピーしました。先生に言われた場所にはりつけてください。':'下のコードを全部えらんでコピーしてください。';
+  $('exportMsg').textContent=ok?'コードをコピーしました。先生に言われた場所にはりつけてください。':copyFail('コード');
 });
 function loadClass(obj){
   data.classData=cleanClassFile(obj);
@@ -3123,7 +3166,7 @@ $('classCodeGo').addEventListener('click',()=>{
 $('classSample').addEventListener('click',()=>{
   const p=$('cmpPlant').value||data.plants[0],m=ensureMeta(p);
   const preset=PRESETS[m.preset]&&m.preset!=='custom'?m.preset:'asagao';
-  if(m.preset==='custom'&&!confirm('この植物の種類が「カスタム」なので、アサガオの架空データを入れます。くらべるには、マイ植物でアサガオの植物を登録してください。続けますか？'))return;
+  if(m.preset==='custom'&&!confirm('この植物の種類が「その他」なので、アサガオの架空データを入れます。くらべるには、マイ植物でアサガオの植物を登録してください。続けますか？'))return;
   const horizon=Math.max(42,daysBetween(m.startDate,today()));
   const studs=genSampleStudents([{preset,count:24}],m.startDate,horizon,1,7);
   data.classData={className:'架空クラス（確認用）',exportedAt:new Date().toISOString(),importedAt:new Date().toISOString(),sample:true,
@@ -3158,8 +3201,9 @@ $('tEnterGo').addEventListener('click',()=>{
 });
 $('tPass').addEventListener('keydown',e=>{if(e.key==='Enter')$('tEnterGo').click()});
 $('tForgot').addEventListener('click',()=>{
-  if(!confirm('パスコードを設定しなおすには、この端末に読みこんだ'+JD()+'のデータを消す必要があります。消して設定しなおしますか？'))return;
-  tdata={className:tdata.className,pass:'',students:{},sync:tdata.sync};tpersist();showTLogin();
+  if(!confirm('パスコードを設定しなおすには、この端末に読みこんだ'+JD()+'のデータと、スプレッドシートへのつなぎ先（URLと合言葉）を消す必要があります。\n設定しなおしたあと、もう一度つなぐには、Apps Script のいちばん上の3行にある合言葉を使います。\n消して設定しなおしますか？'))return;
+  tdata={className:tdata.className,pass:'',students:{},comments:{},photos:{},school:tdata.school,fields:tdata.fields,sync:{url:'',classKey:'',teacherKey:'',lastPull:0}};
+  tSelected='';tpersist();showTLogin();
 });
 
 // 先生
@@ -3198,7 +3242,7 @@ $('tShareClass').addEventListener('click',async()=>{
 $('tCodeClass').addEventListener('click',async()=>{
   if(!studentsSorted().length){alert('まだ'+JD()+'のデータがありません');return}
   const ok=await copyCode($('tClassCodeBox'),toCode(buildClassFile()));
-  $('tExportMsg').textContent=ok?'コードをコピーしました。':'下のコードを全部えらんでコピーしてください。';
+  $('tExportMsg').textContent=ok?'コードをコピーしました。':copyFail('コード');
 });
 $('tCsv').addEventListener('click',()=>{
   if(!studentsSorted().length){alert('まだ'+JD()+'のデータがありません');return}
@@ -3217,14 +3261,16 @@ $('tSampleDel').addEventListener('click',()=>{
   tpersist();alert(`架空データ ${n}人分を消しました`);
 });
 $('tFieldSave').addEventListener('click',()=>{
-  tdata.fields=cleanFields([1,2,3].map(i=>({name:$('tfName'+i).value,unit:$('tfUnit'+i).value})));
+  const nf=cleanFields([1,2,3].map(i=>({name:$('tfName'+i).value,unit:$('tfUnit'+i).value})));
+  const bad=fieldNameProblem(nf);if(bad){$('tFieldMsg').textContent=bad;return}
+  tdata.fields=nf;
   tpersist();applyCustom();
   const n=cleanFields(tdata.fields).filter(f=>f.name).length;
   $('tFieldMsg').textContent=(n?`観察の項目を ${n}つ保存しました。`:'足す項目をなしにしました。')+
     (tdata.sync.url&&tdata.sync.classKey?`参加リンク（または参加コード）をもう一度${JD()}にわたすと、${JD()}の「記録する」に${n?'この項目が出ます':'足した項目が出なくなります'}。`:'スプレッドシートとつながったあと、参加リンクをわたすと項目も入ります。');
 });
 $('tSchool').addEventListener('change',()=>{
-  tdata.school=$('tSchool').value==='jh'?'jh':'es';tpersist();applyTerm();
+  tdata.school=$('tSchool').value==='jh'?'jh':'es';tpersist();applyTerm();renderTHome();renderTGraph();renderTDetail();
   $('tSchoolMsg').textContent=(tdata.school==='jh'?'中学校にしました。画面の表記を「生徒」にします。':'小学校にしました。画面の表記を「児童」にします。')+
     (tdata.sync.url&&tdata.sync.classKey?'参加しているiPadの表記も変えるときは、参加リンクをもう一度わたしてください。':'');
 });
@@ -3259,6 +3305,10 @@ function scheduleSync(){
   if(!syncReady()||!hasNumber())return;
   clearTimeout(syncTimer);syncTimer=setTimeout(()=>runSync(false),1500);
 }
+// 記録の並び：日付順、同じ日なら登録した順（id）
+function recIdCmp(a,b){const x=Number(a&&a.id),y=Number(b&&b.id);if(Number.isFinite(x)&&Number.isFinite(y))return x-y;return String(a&&a.id!=null?a.id:'').localeCompare(String(b&&b.id!=null?b.id:''))}
+function recAsc(a,b){return String(a.date||'').localeCompare(String(b.date||''))||recIdCmp(a,b)}
+function recDesc(a,b){return recAsc(b,a)}
 function strHash(t){let h=5381;for(let i=0;i<t.length;i++)h=((h*33)^t.charCodeAt(i))>>>0;return h.toString(36)+':'+t.length}
 function fmtTime(iso){const d=new Date(iso);if(isNaN(d))return '';return `${d.getMonth()+1}/${d.getDate()} ${d.getHours()}:${String(d.getMinutes()).padStart(2,'0')}`}
 function toast(msg){
@@ -3296,9 +3346,10 @@ async function sendPhotos(){
     if(!img){r.photoSent='skip';saveLocal();continue}
     renderSyncState(`写真を送っています…（${sent+1}枚目）`);
     try{
-      await syncFetch(data.sync.url,{method:'POST',headers:{'Content-Type':'text/plain;charset=utf-8'},
+      const j=await syncFetch(data.sync.url,{method:'POST',headers:{'Content-Type':'text/plain;charset=utf-8'},
         body:JSON.stringify({key:data.sync.key,action:'photo',uid:myUid,rid:String(r.id),date:r.date,plant:r.plant,image:img})});
       r.photoSent=true;sent++;
+      if(j&&ID_RE.test(String(j.id||'')))r.photoId=String(j.id);
       {const th=await shrinkImage(r.photo,THUMB_MAX,THUMB_Q,true);if(th&&th.length<r.photo.length)r.photo=th}
       saveLocal();
     }catch(e){
@@ -3323,7 +3374,12 @@ async function runSync(manual){
   try{
     if(needSub){
       await syncFetch(data.sync.url,{method:'POST',headers:{'Content-Type':'text/plain;charset=utf-8'},body:JSON.stringify({key:data.sync.key,submission:sub})});
-      Object.assign(data.sync,{lastHash:h,lastOk:new Date().toISOString(),pending:false,lastErr:''});
+      let h2=h;
+      if(Array.isArray(sub.dropPhotos)&&sub.dropPhotos.length&&Array.isArray(data.photoDrop)){
+        const done=new Set(sub.dropPhotos);data.photoDrop=data.photoDrop.filter(x=>!done.has(x));
+        h2=strHash(JSON.stringify({...subForSync(),exportedAt:''}));
+      }
+      Object.assign(data.sync,{lastHash:h2,lastOk:new Date().toISOString(),pending:false,lastErr:''});
       saveLocal();
     }
     const ph=needPhotos?await sendPhotos():{sent:0};
@@ -3400,10 +3456,11 @@ function mergeRestored(sub,uid){
       const p=PRESETS[pl.preset]||PRESETS.custom;
       data.plantMeta[name]={preset:PRESETS[pl.preset]?pl.preset:'custom',startDate:pl.startDate||(pl.records[0]&&pl.records[0].date)||today(),germDate:pl.germDate||'',
         modelType:p.modelType,K:p.K,leafK:p.leafK,r:p.r,t0:p.t0,h0:p.h0,v:p.v,leafV:p.leafV,training:cleanTrain(pl.training),
-        variety:cleanVariety(pl.variety),baseAmt:baseOf(pl)?baseOf(pl).amt:'',baseUnit:baseOf(pl)?baseOf(pl).unit:'g'};
+        variety:cleanVariety(pl.variety),baseAmt:baseOf(pl)?baseOf(pl).amt:'',baseUnit:baseOf(pl)?baseOf(pl).unit:'g',...itemSetOf(pl)};
     }else if(!data.plantMeta[name].germDate&&pl.germDate)data.plantMeta[name].germDate=pl.germDate;
     if(!cleanTrain(data.plantMeta[name].training)&&cleanTrain(pl.training))data.plantMeta[name].training=cleanTrain(pl.training);
     if(!data.plantMeta[name].variety&&cleanVariety(pl.variety))data.plantMeta[name].variety=cleanVariety(pl.variety);
+    if(!data.plantMeta[name].hideItems&&!data.plantMeta[name].addItems)Object.assign(data.plantMeta[name],itemSetOf(pl));
     if(!baseOf(data.plantMeta[name])&&baseOf(pl)){data.plantMeta[name].baseAmt=baseOf(pl).amt;data.plantMeta[name].baseUnit=baseOf(pl).unit}
     pl.records.forEach(r=>{
       if(r.rid&&ids.has(r.rid))return;
@@ -3510,7 +3567,23 @@ function renderSyncState(busyMsg){
   el.innerHTML=`<span class="syncdot ${dot}"></span>${txt}`;
   $('syncNow').classList.toggle('hidden',!syncReady());
   $('syncLeave').classList.toggle('hidden',!syncReady());
+  renderHomeSync(busyMsg);
   $('classSync').classList.toggle('hidden',!syncReady());
+}
+// ホームの1行：先生とつながっているか
+function renderHomeSync(busyMsg){
+  const el=$('homeSync');if(!el)return;
+  const s=data.sync;
+  if(!syncReady()){el.classList.add('hidden');return}
+  let dot='wait',txt,fix='';
+  if(busyMsg)txt=esc(busyMsg);
+  else if(!hasNumber()){txt='出席番号がまだ入っていないので、先生に届きません。';fix='出席番号を入れる'}
+  else if(s.pending){dot='err';txt='まだ先生に届いていない記録があります。インターネットにつながったら自動で送ります。';fix='くわしく見る'}
+  else if(s.lastOk){dot='ok';txt=`先生に届いています（${esc(fmtTime(s.lastOk))}）`}
+  else txt='先生とつながっています。記録を保存すると届きます。';
+  el.innerHTML=`<span class="syncdot ${dot}"></span><span>${txt}</span>${fix?`<button class="smallbtn ghost" id="homeSyncFix" type="button">${fix}</button>`:''}`;
+  el.classList.remove('hidden');
+  const b=$('homeSyncFix');if(b)b.onclick=()=>{go('compare');if(!hasNumber())setTimeout(()=>{try{$('pfNumber').focus()}catch(e){}},300)};
 }
 function cleanJoin(o){
   if(!o||o.type!=='plantlab-join')throw new Error('参加コードではありません');
@@ -3554,6 +3627,33 @@ function joinByCode(o,msgEl){
   msgEl.textContent=r==='same'?'もう参加しています。':`「${j.className||'クラス'}」に参加しました。出席番号を確かめてください。`;
   afterJoin();
 }
+var pendingJoin=null;
+function showJoinScreen(j){
+  pendingJoin=j;
+  setMode('gate');go('joinScreen');
+  $('jnClass').textContent=j.className||'クラス';
+  $('jnNumber').value=hasNumber()?data.profile.number:'';
+  $('jnPhotos').checked=data.profile.sendPhotos!==false;
+  $('jnMsg').textContent='';
+  setTimeout(()=>{try{if(!$('jnNumber').value)$('jnNumber').focus()}catch(e){}},300);
+}
+$('jnGo').addEventListener('click',()=>{
+  const j=pendingJoin;if(!j)return;
+  const raw=String($('jnNumber').value).trim(),n=Number(raw);
+  if(!(Number.isInteger(n)&&n>=1&&n<=99)){$('jnMsg').textContent='出席番号を、1から99までの数で入れてください。';try{$('jnNumber').focus()}catch(e){}return}
+  applyJoin(j,false);
+  data.profile.number=String(n);
+  data.profile.sendPhotos=$('jnPhotos').checked;
+  saveLocal();
+  pendingJoin=null;
+  enterStudent();
+  afterJoin();
+  toast(`「${j.className||'クラス'}」に参加しました。記録を保存すると、先生に届きます`);
+});
+$('jnCancel').addEventListener('click',()=>{
+  pendingJoin=null;
+  if(localStorage.getItem(ROLE_KEY)==='student')enterStudent();else{setMode('gate');go('roleSelect')}
+});
 function decodeJoinHash(){
   const m=/^#join=(.+)$/.exec(location.hash||'');
   if(!m)return null;
@@ -3640,32 +3740,87 @@ async function tPull(manual){
   }catch(e){msgEl.textContent='読みこめませんでした：'+(e.message||'');return false}
 }
 $('shPull').addEventListener('click',()=>tPull(true));
+// URLを、よくあるまちがい（前後の空白・/edit や /dev のURL）も見て確かめる
+function checkGasUrl(url){
+  if(SYNC_URL_RE.test(url))return '';
+  if(/script\.google\.com\/macros\/s\/[A-Za-z0-9_-]+\/dev$/.test(url))return 'これは「テスト用」のURL（…/dev）です。「デプロイ」→「新しいデプロイ」で出る、…/exec で終わるURLをはりつけてください。';
+  if(/script\.google\.com\/(home|d\/)/.test(url))return 'これはコードを書く画面のURLです。「デプロイ」→「新しいデプロイ」で出る「ウェブアプリのURL」（…/exec で終わるもの）をはりつけてください。';
+  if(/docs\.google\.com\/spreadsheets/.test(url))return 'これはスプレッドシートのURLです。Apps Scriptの「デプロイ」で出る「ウェブアプリのURL」（…/exec で終わるもの）をはりつけてください。';
+  return 'URLは https://script.google.com/macros/s/…/exec の形です。Apps Scriptの「デプロイ」で出たウェブアプリのURLをはりつけてください。';
+}
+// つながるか確かめる。どこで止まったかを、直しかたといっしょに出す
+async function tConnect(url,ck,tk,msg,easy){
+  tdata.sync={...tdata.sync,url,classKey:ck,teacherKey:tk,lastPull:0,checked:false};tpersist();
+  msg.textContent='つながるか確かめています…';
+  const fix=easy?'コピーしたコードを、そのまま全部はりつけたか確かめてください。コードをはりなおしたときは「デプロイ」→「デプロイを管理」→ 鉛筆 →「新バージョン」→「デプロイ」をおします。'
+    :'Apps Scriptの上の3行に書いた合言葉と、ここに入れた合言葉が同じか確かめてください。';
+  let c;
+  try{c=await syncFetch(url+'?mode=class&key='+encodeURIComponent(ck),{method:'GET'})}
+  catch(e){
+    msg.textContent='つながりませんでした：'+(e.code==='key'?`${JD()}用の合言葉がスクリプトとちがいます。`+fix:(e.message||''));
+    tdata.sync={...tdata.sync,checked:false};tpersist();renderTData();return false;
+  }
+  if(!c||c.type!=='plantlab-class'){msg.textContent='つながりませんでした：Plant Lab の受け取り用コードではないようです。'+fix;tdata.sync={...tdata.sync,checked:false};tpersist();renderTData();return false}
+  let t;
+  try{t=await syncFetch(url+'?mode=teacher&key='+encodeURIComponent(tk),{method:'GET'})}
+  catch(e){msg.textContent='つながりませんでした：'+(e.code==='key'?'先生用の合言葉がスクリプトとちがいます。'+fix:(e.message||''));tdata.sync={...tdata.sync,checked:false};tpersist();renderTData();return false}
+  if(!Array.isArray(t.submissions)){msg.textContent='つながりませんでした：先生用の合言葉で読めませんでした。'+fix;tdata.sync={...tdata.sync,checked:false};tpersist();renderTData();return false}
+  if(!tdata.className&&c.className){tdata.className=String(c.className).slice(0,30)}
+  tdata.sync.checked=true;tpersist();renderTData();
+  msg.innerHTML=`<b>つながりました。</b>クラス名「${esc(c.className||'')}」、いま届いている提出は ${t.submissions.length}人分です。下の参加リンクを${JD()}にわたしてください。`;
+  return true;
+}
 $('shSave').addEventListener('click',async()=>{
   const url=$('shUrl').value.trim(),ck=$('shClassKey').value.trim(),tk=$('shTeacherKey').value.trim(),msg=$('shMsg');
-  if(!SYNC_URL_RE.test(url)){msg.textContent='URLは https://script.google.com/macros/s/…/exec の形です。Apps Scriptの「デプロイ」で出たウェブアプリのURLをはりつけてください。';return}
+  const bad=checkGasUrl(url);if(bad){msg.textContent=bad;return}
   if(ck.length<4||tk.length<8){msg.textContent=JD()+'用の合言葉は4文字以上、先生用の合言葉は8文字以上にしてください。';return}
   if(ck===tk){msg.textContent=JD()+'用と先生用の合言葉は、別のものにしてください。';return}
-  tdata.sync={...tdata.sync,url,classKey:ck,teacherKey:tk,lastPull:0};tpersist();renderTData();
-  msg.textContent='つながるか確かめています…';
-  try{
-    const c=await syncFetch(url+'?mode=class&key='+encodeURIComponent(ck),{method:'GET'});
-    if(!c||c.type!=='plantlab-class')throw new Error(JD()+'用の合言葉で読めませんでした');
-    const t=await syncFetch(url+'?mode=teacher&key='+encodeURIComponent(tk),{method:'GET'});
-    if(!Array.isArray(t.submissions))throw new Error('先生用の合言葉で読めませんでした');
-    if(!tdata.className&&c.className){tdata.className=String(c.className).slice(0,30);tpersist();renderTData()}
-    msg.innerHTML=`<b>つながりました。</b>クラス名「${esc(c.className||'')}」、いま届いている提出は ${t.submissions.length}人分です。下の参加リンクを${JD()}にわたしてください。`;
-  }catch(e){msg.textContent='つながりませんでした：'+(e.message||'')+'（Apps Scriptに書いた合言葉と同じか、確かめてください）'}
+  await tConnect(url,ck,tk,msg,false);
+});
+// かんたん準備：合言葉をアプリが作って、コードに入れておく
+function randKey(n){
+  const chars='abcdefghjkmnpqrstuvwxyz23456789',a=new Uint32Array(n);
+  let ok=false;try{if(typeof crypto!=='undefined'&&crypto.getRandomValues){crypto.getRandomValues(a);ok=true}}catch(e){}
+  if(!ok)for(let i=0;i<n;i++)a[i]=Math.floor(Math.random()*4294967296);
+  let s='';for(let i=0;i<n;i++)s+=chars[a[i]%chars.length];return s;
+}
+function setupKeys(){
+  const s=tdata.setup;
+  if(s&&/^[a-z0-9]{6,40}$/.test(s.classKey||'')&&/^[a-z0-9]{12,40}$/.test(s.teacherKey||'')&&s.classKey!==s.teacherKey)return s;
+  tdata.setup={classKey:randKey(6),teacherKey:randKey(20),copied:false};tpersist();
+  return tdata.setup;
+}
+function filledGas(){
+  const k=setupKeys();
+  const cn=String(tdata.className||'クラス').replace(/['"`\\\r\n]/g,'').slice(0,30)||'クラス';
+  return $('gasSource').textContent.trim()
+    .replace(/\/\/ 書きかえるのは下の3行だけです/,()=>'// 下の3行は Plant Lab が自動で入れました（書きかえなくてかまいません）')
+    .replace(/const CLASS_NAME\s*=\s*'[^']*';/,()=>`const CLASS_NAME  = '${cn}';`)
+    .replace(/const CLASS_KEY\s*=\s*'[^']*';/,()=>`const CLASS_KEY   = '${k.classKey}';`)
+    .replace(/const TEACHER_KEY\s*=\s*'[^']*';/,()=>`const TEACHER_KEY = '${k.teacherKey}';`);
+}
+$('shEasyCopy').addEventListener('click',async()=>{
+  const ok=await copyCode($('shEasyBox'),filledGas());
+  tdata.setup.copied=true;tpersist();
+  $('shEasyCopyMsg').textContent=ok?'コピーしました。つぎは、スプレッドシートの Apps Script にはりつけます。':copyFail('コード');
+});
+$('shEasyGo').addEventListener('click',async()=>{
+  const url=$('shEasyUrl').value.trim(),msg=$('shEasyMsg');
+  const bad=checkGasUrl(url);if(bad){msg.textContent=bad;return}
+  if(!tdata.setup||!tdata.setup.copied){msg.textContent='先に ① の「受け取り用のコードをコピー」をおして、そのコードを Apps Script にはりつけてください。';return}
+  const k=setupKeys();
+  if(await tConnect(url,k.classKey,k.teacherKey,msg,true)){delete tdata.setup;tpersist();$('shEasyUrl').value='';$('shMsg').innerHTML=msg.innerHTML;msg.textContent=''}
 });
 function joinObj(){return {type:'plantlab-join',version:1,url:tdata.sync.url,key:tdata.sync.classKey,className:tdata.className||'',school:tdata.school==='jh'?'jh':'es',...(tdata.fields?{fields:cleanFields(tdata.fields)}:{})}}
 $('shJoinLink').addEventListener('click',async()=>{
   const link=location.href.split('#')[0]+'#join='+encodeURIComponent(toCode(joinObj()).slice(6));
   const ok=await copyCode($('shJoinBox'),link);
-  $('shJoinMsg').textContent=(ok?'参加リンクをコピーしました。':'下のリンクを全部えらんでコピーしてください。')+
+  $('shJoinMsg').textContent=(ok?'参加リンクをコピーしました。':copyFail('リンク'))+
     (location.protocol==='file:'?'このアプリをファイルのまま開いているので、このリンクは'+JD()+'のiPadでは開けません。アプリをウェブに置いたURLで開いてから作るか、「参加コード」を使ってください。':'Google Classroomなどで'+JD()+'にわたしてください。');
 });
 $('shJoinCode').addEventListener('click',async()=>{
   const ok=await copyCode($('shJoinBox'),toCode(joinObj()));
-  $('shJoinMsg').textContent=ok?'参加コードをコピーしました。'+JD()+'はアプリの「クラス比較」画面の「先生の参加コードを入れる」にはりつけます。':'下のコードを全部えらんでコピーしてください。';
+  $('shJoinMsg').textContent=ok?'参加コードをコピーしました。'+JD()+'はアプリの「クラス比較」画面の「先生の参加コードを入れる」にはりつけます。':copyFail('コード');
 });
 $('shOff').addEventListener('click',()=>{
   if(!confirm('この端末でのスプレッドシート連携をやめますか？（スプレッドシートの記録は消えません）'))return;
@@ -3674,7 +3829,7 @@ $('shOff').addEventListener('click',()=>{
 });
 $('gasCopy').addEventListener('click',async()=>{
   const ok=await copyCode($('gasBox'),$('gasSource').textContent.trim());
-  $('gasMsg').textContent=ok?'コードをコピーしました。Apps Scriptの画面にはりつけてください。':'下のコードを全部えらんでコピーしてください。';
+  $('gasMsg').textContent=ok?'コードをコピーしました。Apps Scriptの画面にはりつけてください。':copyFail('コード');
 });
 
 populatePresetSelects();
@@ -3692,9 +3847,13 @@ renderSyncState();
   const j=decodeJoinHash();
   if(!j)return;
   if(localStorage.getItem(ROLE_KEY)==='teacher'){toast('先生の画面では参加リンクは使いません');return}
-  const r=applyJoin(j,true);
-  if(r!=='joined')return;
-  enterStudent();go('compare');afterJoin();
+  const s=data.sync;
+  if(s.url===j.url&&s.key===j.key&&hasNumber()){
+    applyJoin(j,false); // 参加ずみ：クラスの設定（校種・項目）だけ合わせる
+    if(localStorage.getItem(ROLE_KEY)!=='student')enterStudent();
+    return;
+  }
+  showJoinScreen(j);
 })();
 if(data.sync.pending){startRetry();setTimeout(()=>runSync(false),2000)}
 else if(syncReady()&&hasNumber())setTimeout(()=>runSync(false),2500);
